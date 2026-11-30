@@ -136,7 +136,15 @@ function renderMeetings() {
     .meeting-feed-photo::after {content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 50%,#e30613)}
     .meeting-feed-copy {padding:12px 0;min-width:0}
     .meeting-feed-item h2 {font-size:clamp(16px,4.5vw,22px);line-height:1.2;margin:0;color:#fff}
-    .meeting-feed-item .meeting-summary {display:block;color:inherit;font-size:13px;font-weight:500;margin-top:4px;line-height:1.3}
+    .meeting-feed-item .meeting-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 0;padding:0;list-style:none}
+    .meeting-summary li {display:grid;grid-template-columns:17px minmax(0,1fr);align-items:start;gap:5px;padding:0 6px;font-size:13px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+    .meeting-summary li:first-child {padding-left:0}
+    .meeting-summary li + li {border-left:1px solid #ffffffad}
+    .meeting-summary-mark {display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#fff;color:#b9000b;font-weight:800;line-height:1}
+    @media (max-width:430px) {
+      .meeting-feed-item:has(.meeting-summary) a {grid-template-columns:22% minmax(0,1fr) 13px;gap:6px;padding-right:7px}
+      .meeting-summary li {display:flex;flex-direction:column;gap:3px;padding-inline:4px;font-size:12px}
+    }
     .meeting-feed-item .meeting-date {display:block;color:#fff;font-size:13px;margin-top:8px;line-height:1.3}
     .meeting-feed-arrow {font-size:30px;color:#fff;text-align:center}
     .meeting-feed-item a:focus-visible {outline:3px solid #222;outline-offset:-4px}
@@ -162,10 +170,18 @@ function renderMeetings() {
       if(entry.photo){const image=element('img');image.src=entry.photo;image.alt='';image.loading=index?'lazy':'eager';photo.append(image);}
       const copy=element('div','','meeting-feed-copy');
       copy.append(element('h2',entry.titulo));
-      if (entry.id === 'reunion-comedor-2026-09') {
-        copy.append(element('small', 'Mejoras del menú, propuesta de subida del precio y encuesta a la plantilla', 'meeting-summary'));
-      }
       if(hasDate(entry.fecha)){const time=element('time',dateFormat.format(new Date(entry.fecha)),'meeting-date');time.dateTime=entry.fecha;copy.append(time);}
+      if (entry.id === 'reunion-comedor-2026-09') {
+        const summary = element('ul', '', 'meeting-summary');
+        for (const topic of ['Mejoras del menú', 'Propuesta de subida del precio', 'Encuesta a la plantilla']) {
+          const item = element('li');
+          const mark = element('span', '✓', 'meeting-summary-mark');
+          mark.setAttribute('aria-hidden', 'true');
+          item.append(mark, element('span', topic));
+          summary.append(item);
+        }
+        copy.append(summary);
+      }
       const arrow=element('span','›','meeting-feed-arrow');arrow.setAttribute('aria-hidden','true');
       a.append(photo,copy,arrow);
       card.append(a);feed.append(card);
