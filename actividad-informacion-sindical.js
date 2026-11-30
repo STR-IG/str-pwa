@@ -156,7 +156,7 @@ function renderMeetings() {
   tabs.setAttribute('aria-label','Categorías de actas y reuniones');
   const feed = element('section');
   const entries = ordenarPorFecha(CONTENIDOS.filter(entry => entry.tipo === 'reunión')).map(entry => ({...entry, group: entry.id === 'reunion-comedor-2026-09' ? 'comedor' : (categories.find(([id,label]) => id === entry.categoria || label === entry.categoria)?.[0] || 'otras'), photo: entry.imagen || (entry.id === 'reunion-comedor-2026-09' ? 'boton-comedor-seguimiento.webp' : '')}));
-  const follow = {titulo:'Seguimiento del comedor',group:'comedor',enlace:'seguimiento-del-comedor.html',photo:'boton-comedor-seguimiento.webp',resumen:'Consulta el seguimiento del servicio de comedor.'};
+  const follow = {titulo:'Seguimiento del comedor',group:'comedor',enlace:'seguimiento-del-comedor.html',photo:'boton-comedor-seguimiento.webp',temas:['Precio y menú', 'Visita a P2', 'ResQFood']};
   function select(id) {
     for (const button of tabs.children) button.setAttribute('aria-pressed',String(button.dataset.category===id));
     feed.replaceChildren();
@@ -179,9 +179,10 @@ function renderMeetings() {
         time.dateTime = entry.fecha;
         (isComedorSummary ? title : copy).append(time);
       }
-      if (isComedorSummary) {
+      const topics = isComedorSummary ? ['Mejoras del menú', 'Propuesta de subida del precio', 'Encuesta a la plantilla'] : entry.temas;
+      if (topics) {
         const summary = element('ul', '', 'meeting-summary');
-        for (const topic of ['Mejoras del menú', 'Propuesta de subida del precio', 'Encuesta a la plantilla']) {
+        for (const topic of topics) {
           const item = element('li');
           const mark = element('span', '✓', 'meeting-summary-mark');
           mark.setAttribute('aria-hidden', 'true');
