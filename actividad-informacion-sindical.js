@@ -136,10 +136,7 @@ function renderMeetings() {
     .meeting-feed-photo::after {content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 50%,#e30613)}
     .meeting-feed-copy {padding:12px 0;min-width:0}
     .meeting-feed-item h2 {font-size:clamp(16px,4.5vw,22px);line-height:1.2;margin:0;color:#fff}
-    .meeting-feed-item .meeting-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 0;padding:0;list-style:none}
-    .meeting-summary-header {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
-    .meeting-feed-item .meeting-summary-header .meeting-date {margin-top:0}
-    .meeting-feed-item .meeting-summary-header + .meeting-summary {margin-top:8px}
+    .meeting-feed-item .meeting-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 0;padding:0;list-style:none}
     .meeting-summary li {display:grid;grid-template-columns:17px minmax(0,1fr);align-items:start;gap:5px;padding:0 6px;font-size:13px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
     .meeting-summary li:first-child {padding-left:0}
     .meeting-summary li + li {border-left:1px solid #ffffffad}
@@ -173,17 +170,16 @@ function renderMeetings() {
       if(entry.photo){const image=element('img');image.src=entry.photo;image.alt='';image.loading=index?'lazy':'eager';photo.append(image);}
       const copy=element('div','','meeting-feed-copy');
       const isComedorSummary = entry.id === 'reunion-comedor-2026-09';
-      const title = element('h2', isComedorSummary ? 'Resumen' : entry.titulo);
-      const header = isComedorSummary ? element('div', '', 'meeting-summary-header') : copy;
-      header.append(title);
+      const title = element('h2', isComedorSummary ? '' : entry.titulo);
+      copy.append(title);
       if (hasDate(entry.fecha)) {
-        const time = element('time', dateFormat.format(new Date(entry.fecha)), 'meeting-date');
+        const date = new Date(entry.fecha);
+        const label = isComedorSummary ? monthFormat.format(date).replace(' de ', ' ') : dateFormat.format(date);
+        const time = element('time', label, isComedorSummary ? '' : 'meeting-date');
         time.dateTime = entry.fecha;
-        header.append(time);
+        (isComedorSummary ? title : copy).append(time);
       }
       if (isComedorSummary) {
-        title.setAttribute('aria-label', entry.titulo);
-        copy.append(header);
         const summary = element('ul', '', 'meeting-summary');
         for (const topic of ['Mejoras del menú', 'Propuesta de subida del precio', 'Encuesta a la plantilla']) {
           const item = element('li');
