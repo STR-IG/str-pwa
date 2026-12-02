@@ -21,6 +21,9 @@
     .post { overflow:hidden; border-radius:24px; background:var(--paper); box-shadow:0 6px 22px rgba(0,0,0,.08); }
     .post-media { display:block; width:100%; }
     .post-media img { display:block; width:100%; height:auto; }
+    .post-caption { padding:8px 20px 0; color:#555; font-size:12px; }
+    .post-featured .post-meta { margin:0 0 10px; }
+    .post-featured .post-title { font-size:clamp(23px,4vw,36px); }
     .post-copy { padding:20px; }
     .post-title { margin:0 0 10px; font-size:20px; line-height:1.25; }
     .post-summary { color:#555; font-size:15px; line-height:1.5; }
@@ -37,12 +40,16 @@
   <header class="top"><div class="top-inner"><a class="back" href="index.html" aria-label="Volver al menú principal">‹</a><h1>Actualidad de tu empresa</h1></div></header>
   <main>
     <section class="feed" aria-label="Noticias de tu empresa">
-      <article class="post">
+      <article class="post post-featured">
+        <figure class="post-media">
+          <img src="grifols-nacho-abia-ilustracion.jpg" width="960" height="514" alt="Fachada acristalada de un centro de investigación">
+          <figcaption class="post-caption">Imagen ilustrativa</figcaption>
+        </figure>
         <div class="post-copy">
+          <p class="post-meta">El Economista · <time datetime="2026-12-01">1 de diciembre de 2026</time></p>
           <h2 class="post-title">Grifols no renovará a Nacho Abia como consejero delegado</h2>
-          <p class="post-summary">El consejo de administración de Grifols acordó por unanimidad y de común acuerdo con Nacho Abia no renovar su contrato, que vence el 31 de marzo de 2027. La compañía comunicará el resultado del proceso de selección de su sucesor.</p>
-          <p class="post-meta">El Economista · 1 de diciembre de 2026</p>
-          <a class="post-link" href="https://www.eleconomista.es/salud-bienestar/noticias/14032843/12/26/grifols-no-renovara-a-nacho-abia-como-consejero-delegado.html" target="_blank" rel="noopener noreferrer">Leer la noticia en El Economista <span aria-hidden="true">↗</span></a>
+          <p class="post-summary">Su contrato vence el 31 de marzo de 2027. Grifols comunicará el resultado del proceso para elegir a su sucesor.</p>
+          <a class="post-link" href="https://www.eleconomista.es/salud-bienestar/noticias/14032843/12/26/grifols-no-renovara-a-nacho-abia-como-consejero-delegado.html" target="_blank" rel="noopener noreferrer">Leer en El Economista <span aria-hidden="true">↗</span></a>
         </div>
       </article>
       <article class="post">
