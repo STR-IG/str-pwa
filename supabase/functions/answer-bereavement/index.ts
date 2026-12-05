@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { BEREAVEMENT_REFORM_DATE, bereavementDuration, latestBereavementStart } from "../bereavement-rules.js";
 import { servePermit } from "../_shared/permit-quota.ts";
 
 const allowedOrigins = new Set([
@@ -92,13 +93,20 @@ const body = await req.json().catch(() => ({}));
     const workShift = String(body?.workShift ?? "");
     const travel = String(body?.travel ?? "");
     const leaveDays = Array.isArray(body?.leaveDays) ? body.leaveDays.map((value: unknown) => String(value)) : [];
-    const duration = travel === "yes" ? 4 : 2;
+    const duration = bereavementDuration(relationship, relationshipScope, deathDate, travel);
+    const latestStart = latestBereavementStart(deathDate);
 
     const validCore = Boolean(relationship) && relationshipScopes.has(relationshipScope) && isIsoDate(deathDate) && isTime(deathTime) && workShifts.has(workShift) && (travel === "yes" || travel === "no");
-    const validDays = leaveDays.length === duration && leaveDays.every(isIsoDate) && new Set(leaveDays).size === duration && leaveDays.every((day: string) => day >= deathDate) && leaveDays.every((day: string, index: number) => index === 0 || day > leaveDays[index - 1]);
-    if (!validCore || !validDays) return json(req, { error: "INVALID_QUESTIONNAIRE" }, 400);
+    const validDays = leaveDays.length === (duration ?? 1) && leaveDays.every(isIsoDate) && new Set(leaveDays).size === leaveDays.length && leaveDays.every((day: string) => day >= deathDate) && leaveDays.every((day: string, index: number) => index === 0 || day > leaveDays[index - 1]);
+    if (!validCore || !validDays || (latestStart && leaveDays[0] > latestStart)) return json(req, { error: "INVALID_QUESTIONNAIRE" }, 400);
 
-    const facts = { relationship, relationshipScope, deathDate, deathTime, workShift, travel, applicableDuration: duration, leaveDays };
+    if (duration === null) return json(req, { guidance: {
+      status: "review",
+      title: "Consulta el parentesco con STR-IG",
+      summary: "El vínculo indicado requiere revisión antes de asignar una duración al permiso.",
+    } });
+
+    const facts = { relationship, relationshipScope, deathDate, deathTime, workShift, travel, applicableDuration: duration, latestStart, leaveDays };
     const aiResponse = await fetch("https://api.openai.com/v1/responses", {signal: AbortSignal.timeout(25000),
       method: "POST",
       headers: { "Authorization": `Bearer ${openAiKey}`, "Content-Type": "application/json" },
@@ -107,7 +115,7 @@ const body = await req.json().catch(() => ({}));
         store: false,
         reasoning: { effort: "low" },
         max_output_tokens: 700,
-        instructions: `Eres un asistente informativo de la sección sindical STR-IG. Analiza exclusivamente datos estructurados de un permiso por fallecimiento familiar. La referencia es el artículo 37.3.b bis del Estatuto de los Trabajadores y el artículo 50.4 del XXI Convenio General de la Industria Química: dos días laborables, ampliados en dos cuando existe necesidad de desplazamiento. La norma no fija una distancia mínima para este supuesto. No inventes pactos, horarios, documentos ni criterios empresariales. Los familiares consanguíneos de una pareja de hecho marcados como review no están incluidos expresamente en la cláusula de fallecimiento y requieren revisión de STR-IG. La hora, el turno y el calendario pueden afectar al inicio del cómputo. Da una orientación clara, prudente y breve, nunca una garantía jurídica. Responde en español y no incluyas datos personales.`,
+        instructions: `Eres un asistente informativo de la sección sindical STR-IG. Analiza exclusivamente datos estructurados de un permiso por fallecimiento familiar. La referencia es el artículo 37.3.b bis del Estatuto de los Trabajadores. Para fallecimientos desde el ${BEREAVEMENT_REFORM_DATE}, hay 10 días laborables para cónyuge, pareja de hecho o primer grado de consanguinidad y 3 días para primer grado de afinidad o segundo grado de consanguinidad o afinidad, ampliables a 5 si se necesita desplazamiento. Se puede iniciar dentro de las cuatro semanas posteriores. Para fechas anteriores aplica el régimen anterior de 2 días o 4 si hay desplazamiento. Usa applicableDuration como duración calculada. No afirmes que existe disfrute discontinuo. La norma no fija una distancia mínima para este supuesto. No inventes pactos, horarios, documentos ni criterios empresariales. Los familiares consanguíneos de una pareja de hecho marcados como review no están incluidos expresamente en la cláusula de fallecimiento y requieren revisión de STR-IG. La hora, el turno y el calendario pueden afectar al inicio del cómputo. Da una orientación clara, prudente y breve, nunca una garantía jurídica. Responde en español y no incluyas datos personales.`,
         input: JSON.stringify(facts),
         text: { verbosity: "low", format: { type: "json_schema", name: "bereavement_guidance", strict: true, schema: {
           type: "object",
@@ -140,7 +148,7 @@ const body = await req.json().catch(() => ({}));
 
     return json(req, { guidance: {
       ...aiGuidance,
-      status: relationshipScope === "review" ? "review" : aiGuidance.status,
+      status: aiGuidance.status,
       duration: `${duration} días laborables`,
       anticipatedDays: leaveDays.map(formatDate),
       documentation,
