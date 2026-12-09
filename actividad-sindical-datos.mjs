@@ -4,6 +4,14 @@
 // imagen es opcional. Si falta o está vacía, no se crea ningún elemento de imagen.
 export const CONTENIDOS = [
   {
+    id: 'resumen-noviembre-2026', tipo: 'resumen',
+    titulo: 'Noviembre 2026 · En un minuto', fecha: '2026-11-30',
+    estado: '', categoria: '',
+    resumen: 'Resumen visual de noviembre: tiempos de descanso, DJ fraccionadas, calendarios laborales de 2027, comedor y coeficiente reductor de jubilación.',
+    temasBreves: 'Tiempos de descanso, DJ fraccionadas y calendarios 2027',
+    enlace: 'noviembre-en-un-minuto.html', relacionado: ''
+  },
+  {
     id: 'resumen-octubre-2026', tipo: 'resumen',
     titulo: 'Octubre 2026 · En un minuto', fecha: '2026-10-31',
     estado: '', categoria: '',
