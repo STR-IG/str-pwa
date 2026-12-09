@@ -15,7 +15,13 @@ const categories = [
     issues: [{
       id: 'servicio-comedor',
       title: 'Mejoras del servicio de comedor',
-      status: 'Situación actual pendiente de validación',
+      revision: 1,
+      status: 'Nuevo precio del menú a partir del 7 de enero de 2027',
+      notice: {
+        title: 'Actualización del precio del menú',
+        summary: 'Desde el 7 de enero de 2027, la persona empleada aportará 2,13 € por menú y la empresa aportará 5,92 €.',
+        image: 'actualizacion-precio-menu.webp',
+      },
       actions: [
         'Si sube el precio, STR pidió que todos los turnos tengan la misma oferta y calidad.',
         'STR pidió suficiente cantidad y reposición en los bufés, con capacidad adecuada para evitar el control de las raciones.',
@@ -124,6 +130,13 @@ function issuePanel(issue, existing) {
   } else {
     panel.append(node('p', status, 'activity-status'));
     if (existing?.resumen) panel.append(node('p', existing.resumen));
+  }
+  if (issue.notice) {
+    const notice = node('section');
+    const poster = node('a', 'Ver el cartel de la Comisión de Comedor', 'primary');
+    poster.href = issue.notice.image;
+    notice.append(node('h3', issue.notice.title), node('p', issue.notice.summary), poster);
+    panel.append(notice);
   }
   if (issue.actions?.length) {
     const actions = node('ul');
