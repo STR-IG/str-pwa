@@ -4,6 +4,14 @@
 // imagen es opcional. Si falta o está vacía, no se crea ningún elemento de imagen.
 export const CONTENIDOS = [
   {
+    id: 'resumen-diciembre-2026', tipo: 'resumen',
+    titulo: 'Diciembre 2026 · En un minuto', fecha: '2026-12-21',
+    estado: '', categoria: '',
+    resumen: 'Coeficiente reductor de jubilación, calendarios laborales de 2027, formación, ventajas para afiliados y plan de pensiones.',
+    temasBreves: 'Coeficiente reductor de jubilación, calendarios 2027 y plan de pensiones',
+    enlace: 'diciembre-en-un-minuto.html', relacionado: ''
+  },
+  {
     id: 'resumen-noviembre-2026', tipo: 'resumen',
     titulo: 'Noviembre 2026 · En un minuto', fecha: '2026-11-30',
     estado: '', categoria: '',
