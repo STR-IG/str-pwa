@@ -97,7 +97,8 @@ function listingCard(entry) {
 const workSections = [
   { id: 'sharepoint', titulo: 'Filtración de datos en SharePoint', subtitulo: 'Abierto · Exigimos respuestas. Queremos saber hasta dónde llegó.', miniatura: 'boton-sharepoint-candado.webp' },
   { id: 'movilidad', titulo: 'Movilidad', subtitulo: 'Cargadores, transporte desde el Maresme y plazas VAO', miniatura: 'boton-movilidad-recarga-bus.png' },
-  { id: 'comedor', titulo: 'Comedor', subtitulo: 'Seguimiento con la empresa', miniatura: 'boton-comedor-seguimiento.webp' }
+  { id: 'comedor', titulo: 'Comedor', subtitulo: 'Seguimiento con la empresa', miniatura: 'boton-comedor-seguimiento.webp' },
+  { id: 'coeficientes-reductores', titulo: 'Coeficientes reductores', subtitulo: 'Por una jubilación anticipada', miniatura: 'boton-coeficientes.png' }
 ];
 const workList = HUB + '?vista=proyectos';
 
@@ -109,7 +110,24 @@ function renderWorkList() {
 
 function renderWorkDetail(section) {
   screen(section.titulo, workList, 'En qué estamos trabajando');
-  if (section.id === 'sharepoint') {
+  if (section.id === 'coeficientes-reductores') {
+    const article = element('article', '', 'post ficha-coeficientes');
+    const poster = link('', 'jubilacion-anticipada-app.webp', 'poster-coeficientes');
+    const image = element('img');
+    image.src = poster.href;
+    image.alt = 'Ampliar cartel de STR sobre la reunión con la alcaldesa de Mollet del Vallès';
+    image.width = 1697;
+    image.height = 2400;
+    poster.append(image);
+    article.append(
+      element('h2', 'Por una jubilación anticipada'),
+      element('p', 'Desde STR reivindicamos la aplicación de coeficientes reductores para adelantar la edad de jubilación en la industria química y del refino.'),
+      element('h3', 'Reunión con la alcaldesa de Mollet del Vallès'),
+      element('p', 'El 3 de diciembre nos reunimos con la alcaldesa para pedir el apoyo del Ayuntamiento a esta reivindicación.'),
+      poster
+    );
+    main.append(article);
+  } else if (section.id === 'sharepoint') {
     const topic = CONTENIDOS.find(entry => entry.id === section.id);
     const card = listingCard(topic);
     card.querySelector('h2').remove();
@@ -335,7 +353,7 @@ function photoNavigationCard(image, title, href, subtitle) {
 
 function navigationCard(section, href) {
   const card = link('', href, 'post navigation-card');
-  if (section.id === 'sharepoint' || section.id === 'movilidad' || section.id === 'comedor' || section.id === 'pluses-especiales') card.classList.add('navigation-card-sharepoint');
+  if (section.id === 'sharepoint' || section.id === 'movilidad' || section.id === 'comedor' || section.id === 'coeficientes-reductores' || section.id === 'pluses-especiales') card.classList.add('navigation-card-sharepoint');
   const copy = element('div', '', 'navigation-copy');
   copy.append(element('h2', section.titulo));
   if (section.subtitulo) {
