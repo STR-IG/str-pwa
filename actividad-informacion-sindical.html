@@ -151,11 +151,23 @@
     .credito-mollet a { color:inherit; }
     main:has(> .cartel-mollet) { padding:0; }
     .cartel-mollet { display:block; width:100%; height:auto; }
+    .mollet-navigation { display:none; }
+    body:has(.cartel-mollet) .top-inner { display:none; }
+    body:has(.cartel-mollet) .mollet-navigation {
+      display:flex; flex-wrap:wrap; gap:8px; width:min(100%,900px); margin:auto;
+    }
+    .mollet-navigation .primary { flex:1 1 auto; padding:8px 12px; text-align:center; }
+    .mollet-navigation .primary:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
   </style>
   <link rel="stylesheet" href="logros.css">
 </head>
 <body>
-  <header class="top"><div class="top-inner"><a class="back" href="app.html" aria-label="Volver al menú principal">‹</a><h1>Actividad e información sindical</h1></div></header>
+  <header class="top"><div class="top-inner"><a class="back" href="app.html" aria-label="Volver al menú principal">‹</a><h1>Actividad e información sindical</h1></div>
+    <nav class="mollet-navigation" aria-label="Navegación del cartel de Mollet">
+      <a class="primary" href="app.html">Menú principal</a>
+      <a class="primary" href="actividad-informacion-sindical.html?vista=proyectos&amp;seccion=coeficientes-reductores">Volver a Coeficientes reductores</a>
+    </nav>
+  </header>
   <main id="activity-content">
     <noscript>Activa JavaScript para consultar las publicaciones sindicales.</noscript>
   </main>
