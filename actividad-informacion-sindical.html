@@ -154,18 +154,23 @@
     .mollet-navigation { display:none; }
     body:has(.cartel-mollet) .top-inner { display:none; }
     body:has(.cartel-mollet) .mollet-navigation {
-      display:flex; flex-wrap:wrap; gap:8px; width:min(100%,900px); margin:auto;
+      display:grid; gap:12px; width:min(100%,900px); margin:auto;
     }
-    .mollet-navigation .primary { flex:1 1 auto; padding:8px 12px; text-align:center; }
-    .mollet-navigation .primary:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+    .mollet-navigation .primary {
+      min-height:50px; padding:10px 16px; border-radius:999px;
+      background:var(--red); color:#fff; font-size:16px; font-weight:700;
+      line-height:1.25; text-align:center;
+    }
+    .mollet-navigation .primary:hover { background:var(--red-dark); }
+    .mollet-navigation .primary:focus-visible { outline:2px solid var(--red-dark); outline-offset:2px; }
   </style>
   <link rel="stylesheet" href="logros.css">
 </head>
 <body>
   <header class="top"><div class="top-inner"><a class="back" href="app.html" aria-label="Volver al menú principal">‹</a><h1>Actividad e información sindical</h1></div>
     <nav class="mollet-navigation" aria-label="Navegación del cartel de Mollet">
-      <a class="primary" href="app.html">Menú principal</a>
       <a class="primary" href="actividad-informacion-sindical.html?vista=proyectos&amp;seccion=coeficientes-reductores">Volver a Coeficientes reductores</a>
+      <a class="primary" href="app.html">Volver al menú principal</a>
     </nav>
   </header>
   <main id="activity-content">
