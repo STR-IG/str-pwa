@@ -115,15 +115,15 @@ function renderWorkDetail(section) {
     const poster = link('', 'jubilacion-anticipada-app.webp', 'poster-coeficientes');
     const image = element('img');
     image.src = poster.href;
-    image.alt = 'Ampliar cartel de STR sobre la reunión con la alcaldesa de Mollet del Vallès';
+    image.alt = 'Ampliar cartel de STR sobre la reunión con la regidora de Mollet del Vallès';
     image.width = 1697;
     image.height = 2400;
     poster.append(image);
     article.append(
       element('h2', 'Por una jubilación anticipada'),
       element('p', 'Desde STR reivindicamos la aplicación de coeficientes reductores para adelantar la edad de jubilación en la industria química y del refino.'),
-      element('h3', 'Reunión con la alcaldesa de Mollet del Vallès'),
-      element('p', 'El 3 de diciembre nos reunimos con la alcaldesa para pedir el apoyo del Ayuntamiento a esta reivindicación.'),
+      element('h3', 'Reunión con la regidora de Mollet del Vallès'),
+      element('p', 'El 3 de diciembre nos reunimos con la regidora para pedir el apoyo del Ayuntamiento a esta reivindicación.'),
       poster
     );
     main.append(article);
