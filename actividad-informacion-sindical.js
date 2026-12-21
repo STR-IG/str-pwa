@@ -109,13 +109,25 @@ function renderWorkList() {
 }
 
 function renderWorkDetail(section) {
+  if (section.id === 'coeficientes-reductores' && params.get('cartel') === 'mollet') {
+    screen('', workList + '&seccion=coeficientes-reductores', section.titulo);
+    heading.hidden = true;
+    document.title = 'Reunión con la regidora de Mollet del Vallès · STR-IG';
+    const poster = element('img', '', 'cartel-mollet');
+    poster.src = 'jubilacion-anticipada-app.webp';
+    poster.alt = 'Reunión con la regidora de Mollet del Vallès para solicitar apoyo municipal a la jubilación anticipada';
+    poster.width = 1697;
+    poster.height = 2400;
+    main.append(poster);
+    return;
+  }
   screen(section.titulo, workList, 'En qué estamos trabajando');
   if (section.id === 'coeficientes-reductores') {
     const meeting = navigationCard({
       titulo: 'Reunión con la regidora de Mollet del Vallès',
       subtitulo: '3 de diciembre · Apoyo municipal a la jubilación anticipada',
       miniatura: 'fachada-mollet.jpg'
-    }, 'jubilacion-anticipada-app.webp');
+    }, workList + '&seccion=coeficientes-reductores&cartel=mollet');
     meeting.classList.add('reunion-mollet');
     const credit = element('details', '', 'credito-mollet');
     credit.append(
