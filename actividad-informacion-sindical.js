@@ -111,22 +111,20 @@ function renderWorkList() {
 function renderWorkDetail(section) {
   screen(section.titulo, workList, 'En qué estamos trabajando');
   if (section.id === 'coeficientes-reductores') {
-    const article = element('article', '', 'post ficha-coeficientes');
-    const poster = link('', 'jubilacion-anticipada-app.webp', 'poster-coeficientes');
-    const image = element('img');
-    image.src = poster.href;
-    image.alt = 'Ampliar cartel de STR sobre la reunión con la regidora de Mollet del Vallès';
-    image.width = 1697;
-    image.height = 2400;
-    poster.append(image);
-    article.append(
-      element('h2', 'Por una jubilación anticipada'),
-      element('p', 'Desde STR reivindicamos la aplicación de coeficientes reductores para adelantar la edad de jubilación en la industria química y del refino.'),
-      element('h3', 'Reunión con la regidora de Mollet del Vallès'),
-      element('p', 'El 3 de diciembre nos reunimos con la regidora para pedir el apoyo del Ayuntamiento a esta reivindicación.'),
-      poster
+    const meeting = navigationCard({
+      titulo: 'Reunión con la regidora de Mollet del Vallès',
+      subtitulo: '3 de diciembre · Apoyo municipal a la jubilación anticipada',
+      miniatura: 'fachada-mollet.jpg'
+    }, 'jubilacion-anticipada-app.webp');
+    meeting.classList.add('reunion-mollet');
+    const credit = element('details', '', 'credito-mollet');
+    credit.append(
+      element('summary', 'Créditos de la fotografía'),
+      link('Fachada del Ayuntamiento de Mollet del Vallès · ESAGED2042113', 'https://commons.wikimedia.org/wiki/File:FA%C3%87ANA_AJUNTAMENT_DE_MOLLET_DEL_VALLES.jpg'),
+      ' · Encuadre cuadrado · ',
+      link('CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/')
     );
-    main.append(article);
+    main.append(meeting, credit);
   } else if (section.id === 'sharepoint') {
     const topic = CONTENIDOS.find(entry => entry.id === section.id);
     const card = listingCard(topic);
