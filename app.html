@@ -267,6 +267,29 @@ const card = document.getElementById('committee-signup-card');
 const supabaseUrl = 'https://icneigdnuntzugisexaz.supabase.co';
 const publishableKey = 'sb_publishable_apKjcPClIBTHS2wwN6qPsA_6Vm4tk9m';
 const supabase = createClient(supabaseUrl, publishableKey, { auth: { detectSessionInUrl:false, persistSession:true, autoRefreshToken:true } });
+const passLink=document.createElement('a');
+passLink.href='mi-carne.html';
+passLink.style.cssText='display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;background:#ba0010;color:white;border-radius:16px;padding:18px 22px;text-decoration:none;font-weight:800;font-size:19px';
+passLink.textContent='Mi carné STR';
+const arrow=document.createElement('span');
+arrow.textContent='Prueba  ›';
+arrow.style.fontSize='14px';
+passLink.append(arrow);
+let passVersion=0;
+async function refreshPass(){
+  const version=++passVersion;
+  passLink.remove();
+  if(document.hidden)return;
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session)return;
+  const {data,error}=await supabase.rpc('my_str_discount_pilot');
+  if(!error&&data?.length===1&&version===passVersion&&!document.hidden)
+    document.querySelector('#area-privada + .area-grid')?.prepend(passLink);
+}
+supabase.auth.onAuthStateChange(()=>setTimeout(refreshPass,0));
+document.addEventListener('visibilitychange',refreshPass);
+window.addEventListener('pageshow',refreshPass);
+
 try { const { data: { session } } = await supabase.auth.getSession(); if (session?.access_token) { const response = await fetch(`${supabaseUrl}/functions/v1/manage-affiliates`, { method:'POST', headers:{ 'Authorization':`Bearer ${session.access_token}`, 'Content-Type':'application/json', 'apikey':publishableKey }, body:JSON.stringify({ action:'authorize' }) }); if (response.ok) card.classList.add('show'); } } catch (_error) { card.classList.remove('show'); }
 </script>
 <script type="module">
