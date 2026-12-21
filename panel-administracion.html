@@ -59,6 +59,15 @@
   <main>
     <p id="loading" class="loading">Comprobando acceso de Administrador…</p>
 
+    <section class="screen" id="dubi" hidden>
+      <div class="screen-head"><button type="button" class="screen-back" data-back="home" aria-label="Volver al panel">‹</button><div><h1>Restaurante Asturianu Dubi</h1><p>Prueba privada · Sin sellos ni cobros</p></div></div>
+      <div style="background:white;padding:22px;border-radius:20px;text-align:center">
+        <video id="dubi-video" muted playsinline hidden style="width:100%;max-height:48vh;border-radius:16px"></video>
+        <p id="dubi-info" role="status">Escanea el QR del carné en otro móvil.</p>
+        <strong id="dubi-number" style="font-size:48px;letter-spacing:4px"></strong>
+        <button type="button" id="dubi-scan" style="border:0;background:#c80011;color:white;border-radius:14px;width:100%;padding:16px;font:bold 17px system-ui">Escanear carné</button>
+      </div>
+    </section>
     <section id="home" class="screen" hidden>
       <div class="hero"><span class="eyebrow">Acceso exclusivo Administrador</span><h1>Panel de administración STR-IG</h1><p>Gestiona los correos autorizados y envía el mensaje de acceso cuando lo decidas.</p></div>
       <div class="panel">
@@ -66,6 +75,7 @@
         <button id="open-affiliates" class="module" type="button">
           <span><strong>Usuarios registrados</strong><span>Añadir correos y enviar el mensaje de acceso.</span></span><b aria-hidden="true">›</b>
         </button>
+        <button id="open-dubi" class="module" type="button"><span><strong>Restaurante Asturianu Dubi</strong><span>Prueba de lectura de carnés STR</span></span><b>›</b></button>
         <button id="open-card-stats" class="module" type="button"><span><strong>Accesos a tarjetas</strong><span>Recuentos diarios por tarjeta, sin identificar personas.</span></span><b aria-hidden="true">›</b></button>
         <button id="test-gemini" class="module" type="button">
           <span><strong>Probar conexión Gemini</strong><span id="gemini-status" role="status">Prueba técnica interna.</span></span><b aria-hidden="true">›</b>
@@ -168,7 +178,7 @@
     const ADMIN_DOCUMENTS=SUPABASE_URL+'/functions/v1/admin-payroll-documents';
     const GEMINI_TEST=SUPABASE_URL+'/functions/v1/gemini-str';
     const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
-    const screens={home:document.getElementById('home'),affiliates:document.getElementById('affiliates'),detail:document.getElementById('affiliate-detail'),denied:document.getElementById('denied'),'card-stats':document.getElementById('card-stats')};
+    const screens={dubi:document.getElementById('dubi'),home:document.getElementById('home'),affiliates:document.getElementById('affiliates'),detail:document.getElementById('affiliate-detail'),denied:document.getElementById('denied'),'card-stats':document.getElementById('card-stats')};
     const loading=document.getElementById('loading');
     const search=document.getElementById('affiliate-search');
     const list=document.getElementById('affiliate-list');
@@ -178,7 +188,7 @@
     let loaded=false;
     let currentAffiliate=null;
 
-    function show(name){loading.hidden=true;Object.entries(screens).forEach(([key,screen])=>{screen.hidden=key!==name});window.scrollTo({top:0,behavior:'auto'})}
+    function show(name){stopDubi();loading.hidden=true;Object.entries(screens).forEach(([key,screen])=>{screen.hidden=key!==name});window.scrollTo({top:0,behavior:'auto'})}
     function normalized(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
     function matches(user,query){const value=normalized(query);return !value||normalized(user.email).includes(value)}
     function addText(parent,tag,text){const element=document.createElement(tag);element.textContent=text;parent.appendChild(element);return element}
@@ -381,6 +391,14 @@
         status.textContent='Mensaje copiado. Todavía no se ha enviado.';
       }catch{status.textContent='No se ha podido copiar. Puedes seleccionar el texto del mensaje y copiarlo manualmente.';}
     });
+    let stopDubi=()=>{};
+    document.getElementById('open-dubi').onclick=async()=>{
+      try{
+        const {initReader}=await import('./dubi-reader.mjs');
+        stopDubi=initReader(supabase);
+        show('dubi');
+      }catch{alert('No se pudo cargar el lector. Comprueba la conexión.')}
+    };
     document.getElementById('open-affiliates').addEventListener('click',()=>{show('affiliates');loadAffiliates()});
     const statsMonth=document.getElementById('card-stats-month');
     const now=new Date();statsMonth.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
