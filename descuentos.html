@@ -1,1 +1,23 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Descuentos STR</title><style>body{margin:24px auto;padding:0 16px;max-width:520px;font:17px/1.5 system-ui;color:#222}a{color:#b9000d;font-weight:bold}img{width:100%;margin-top:24px}h1{font-size:26px}</style><a href="app.html">‹ Volver a STR</a><img src="card-descuentos-str.webp" alt="Descuentos STR"><h1>Establecimientos colaboradores</h1><p>Todavía no hay ofertas publicadas. Aquí podrás consultar las ventajas y condiciones de cada establecimiento.</p><a href="acceso-privado.html?next=mis-descuentos.html">Ir a Mis descuentos ›</a></html>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Descuentos STR</title><style>body{margin:24px auto;padding:0 16px;max-width:520px;font:17px/1.5 system-ui;color:#222}a{color:#b9000d;font-weight:bold}img{width:100%;margin-top:24px}h1{font-size:26px}</style><a href="app.html">‹ Volver a STR</a><section hidden id="preview"><img src="card-descuentos-str.webp" alt="Descuentos STR"><h1>Establecimientos colaboradores</h1><p>Todavía no hay ofertas publicadas. Aquí podrás consultar las ventajas y condiciones de cada establecimiento.</p><a href="acceso-privado.html?next=mis-descuentos.html">Ir a Mis descuentos ›</a></section><script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const supabaseUrl = 'https://icneigdnuntzugisexaz.supabase.co';
+const publishableKey = 'sb_publishable_apKjcPClIBTHS2wwN6qPsA_6Vm4tk9m';
+const supabase = createClient(supabaseUrl, publishableKey, { auth: { detectSessionInUrl:false, persistSession:true, autoRefreshToken:true } });
+const preview=document.getElementById('preview');
+let version=0;
+async function check(){
+  const current=++version;
+  preview.hidden=true;
+  if(document.hidden)return;
+  const {data}=await supabase.rpc('can_manage_str_partners');
+  const pass=data===true?await supabase.rpc('my_str_discount_pilot'):null;
+  if(current!==version)return;
+  if(pass?.data?.length===1)preview.hidden=false;
+  else location.replace('app.html');
+}
+document.addEventListener('visibilitychange',check);
+window.addEventListener('pageshow',check);
+window.addEventListener('pagehide',()=>{version++;preview.hidden=true});
+supabase.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')location.replace('app.html')});
+check();
+</script></html>
