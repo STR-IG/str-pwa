@@ -59,6 +59,13 @@
     #partners .module{overflow-wrap:anywhere}
     #partner-info{margin:14px 0}
     #partners [hidden]{display:none}
+    #partners fieldset{margin:20px 0;padding:16px;border:1px solid #dedde2;border-radius:16px;min-width:0}
+    #partners legend{padding:0 6px;font-size:17px;font-weight:800}
+    #partners input[type=checkbox]{display:inline-block;width:20px;height:20px;vertical-align:middle;accent-color:#ba0011;margin:0 6px 0 0}
+    #partners input{min-width:0;max-width:100%}
+    #partner-error{color:#ac0011;font-weight:700}
+    #partner-note{padding:14px;background:#fff5e3;border-radius:12px;color:#60400b}
+    #partner-list .module img{object-fit:contain;width:52px;height:52px;margin-right:10px}
   </style>
 </head>
 <body>
@@ -72,16 +79,48 @@
       <p id="partner-info" role="status"></p>
       <form class="panel" id="partner-form" hidden>
         <h2 id="partner-title"></h2>
-        <p>Guardar la ficha no publica la oferta ni concede acceso al lector.</p>
-        <label>Nombre del establecimiento *<input name="name" required maxlength="120"></label>
+        <p id="partner-note" class="privacy-note">Configuración interna. Guardar no publica ofertas ni da acceso al establecimiento.</p>
+        <fieldset><legend>Datos del negocio</legend>
+        <label>Nombre comercial *<input name="name" required maxlength="120"></label>
         <label>Categoría *<input name="category" list="partner-types" required maxlength="60" placeholder="Ej. Restauración"></label>
-        <datalist id="partner-types"><option>Restauración</option><option>Formación</option><option>Salud</option><option>Comercio</option><option>Ocio</option><option>Deporte</option></datalist>
+        <datalist id="partner-types"><option>Restauración</option><option>Formación</option><option>Salud</option><option>Comercio</option><option>Ocio</option><option>Deporte</option><option>Servicios</option></datalist>
         <label>Dirección y localidad<input name="address" maxlength="200"></label>
         <label>Teléfono<input name="phone" type="tel" maxlength="40"></label>
+        <label>WhatsApp de pedidos<input name="whatsapp" type="tel" maxlength="24" placeholder="+34 …"></label>
+        <label>Correo del responsable · Solo administración<input name="contact_email" type="email" maxlength="254"></label>
         <label>Página web<input name="website" type="url" placeholder="https://" maxlength="300"></label>
-        <label>Oferta para afiliados<textarea name="offer" maxlength="1000" rows="3"></textarea></label>
-        <label>Condiciones de la oferta<textarea name="conditions" maxlength="1500" rows="4"></textarea></label>
-        <label>Estado de la ficha<select name="status"><option>Borrador</option><option>En pruebas</option><option>Inactivo</option></select></label>
+        <label>Logotipo · Se guardará en WebP<input id="partner-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <img id="partner-logo" hidden alt="Vista previa del logotipo" width="100" height="80" style="object-fit:contain">
+        <button id="clear-logo" type="button" class="danger-button" hidden>Quitar logotipo</button>
+        </fieldset>
+        <fieldset id="partner-state"><legend>Estado y visibilidad</legend>
+        <label>Estado del acuerdo<select name="status"><option>Borrador</option><option>En pruebas</option><option>Activo</option><option>Suspendido</option><option>Inactivo</option><option>Baja</option></select></label>
+        <label>Visibilidad prevista<select name="visibility"><option>Interna</option><option>Privada</option><option>Pública</option><option>Ambas</option></select></label>
+        <small>Preferencia para la futura publicación. Las fichas siguen siendo internas.</small></fieldset>
+        <fieldset><legend>Oferta para afiliados</legend>
+        <label>Tipo de oferta<select name="promo_type"><option>Carné</option><option>Porcentaje</option><option>Importe fijo</option><option>Precio especial</option><option>Fidelización</option><option>Otra</option></select></label>
+        <label>Descripción<textarea name="offer" maxlength="1000" rows="3"></textarea></label>
+        <label>Condiciones<textarea name="conditions" maxlength="1500" rows="3"></textarea></label>
+        <label>Desde<input type="date" name="valid_from"></label><label>Hasta<input type="date" name="valid_until"></label>
+        </fieldset>
+        <fieldset id="partner-loyalty"><legend>Fidelización</legend>
+        <label><input type="checkbox" name="loyalty"> Tarjeta de sellos</label>
+        <div id="partner-reward">
+        <label>Consumo mínimo por sello (€)<input type="number" name="stamp_min" min="0" max="9999999" step="0.01"></label>
+        <label>Sellos para el premio<input type="number" name="stamp_goal" min="1" max="999"></label>
+        <label>Premio<input name="reward" maxlength="200" placeholder="Ej. Un menú gratis"></label></div></fieldset>
+        <fieldset id="partner-orders"><legend>Pedidos</legend>
+        <label><input type="checkbox" name="individual_orders"> Individuales</label>
+        <label><input type="checkbox" name="group_orders"> Conjuntos</label>
+        <div id="partner-methods">
+        <label><input type="checkbox" name="delivery_grifols"> Entrega en Grifols</label>
+        <label><input type="checkbox" name="pickup"> Recogida en el establecimiento</label>
+        <label><input type="checkbox" name="home_delivery"> Entrega a domicilio</label>
+        <label>Puntos de entrega en Grifols<textarea name="delivery_points" rows="2" maxlength="500" placeholder="Un punto por línea"></textarea></label>
+        <label>Importe mínimo para reparto (€)<input type="number" name="delivery_min" min="0" max="9999999" step="0.01"></label>
+        <label>Antelación mínima (minutos)<input type="number" name="lead_minutes" min="0" max="10080"></label>
+        <label>Hora límite para pedir<input type="time" name="cutoff"></label>
+        </div></fieldset>
         <p role="alert" id="partner-error"></p>
         <button class="partner-button" type="submit">Guardar ficha</button>
         <button type="button" id="cancel-partner" class="partner-button" style="background:#555">Cancelar</button>
@@ -104,7 +143,7 @@
         <button id="open-affiliates" class="module" type="button">
           <span><strong>Usuarios registrados</strong><span>Añadir correos y enviar el mensaje de acceso.</span></span><b aria-hidden="true">›</b>
         </button>
-        <button id="open-partners" class="module" type="button"><span><strong>Establecimientos colaboradores</strong><span>Dar de alta, editar y desactivar fichas</span></span><b>›</b></button>
+        <button id="open-partners" class="module" type="button"><span><strong>Establecimientos colaboradores</strong><span>Dar de alta y configurar fichas</span></span><b>›</b></button>
         <button id="open-dubi" class="module" type="button"><span><strong>Restaurante Asturianu Dubi</strong><span>Prueba de lectura de carnés STR</span></span><b>›</b></button>
         <button id="open-card-stats" class="module" type="button"><span><strong>Accesos a tarjetas</strong><span>Recuentos diarios por tarjeta, sin identificar personas.</span></span><b aria-hidden="true">›</b></button>
         <button id="test-gemini" class="module" type="button">
@@ -424,7 +463,7 @@
     let stopDubi=()=>{};
     document.getElementById('open-partners').onclick=async()=>{
       try{
-        const {openPartners}=await import('./str-partners.mjs');
+        const {openPartners}=await import('./str-partners.mjs?v=profiles1');
         show('partners');
         openPartners(supabase);
       }catch{alert('No se pudo cargar el módulo de establecimientos.')}
