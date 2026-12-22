@@ -83,6 +83,7 @@
 <button id="gjoin" class="primary" hidden>Unirme al grupo</button>
 <div id="gadmin" hidden>
 <button id="grename">Cambiar nombre</button> <button id="gclose" class="primary">Cerrar pedido</button></div>
+<button id="sendgroup" hidden style="background:#11683d;color:white;width:100%;margin:12px 0">Enviar pedido por WhatsApp</button>
 <button id="gsummary" hidden>Ver resumen</button> <button id="greset" hidden>Nueva prueba</button>
 <p><small>Solo los integrantes ven los números de carné, platos e importes. Sin cobros ni envíos al restaurante.</small></p>
 </div></aside></div>
@@ -147,17 +148,38 @@ if(!draftId){
  const digits=crypto.getRandomValues(new Uint32Array(2));
  draftId='STR-'+Array.from(digits,n=>String(n%100000).padStart(5,'0')).join('-')
 }
+selectDraft(draftId);
 el('individual-form').hidden=false;
 el('copy').hidden=el('group-notice').hidden=true;
 showDraft();
 el('receipt').showModal()
+}
+let activeDraft='';
+const draftFields=new Map();
+function selectDraft(id){
+ if(activeDraft!==id){
+  if(activeDraft)draftFields.set(activeDraft,[el('pickup-time').value,el('notes').value]);
+  [el('pickup-time').value,el('notes').value]=draftFields.get(id)||['',''];
+  activeDraft=id;
+ }
+ el('new-order').hidden=true;
+}
+function canSendGroup(){
+ return m===2&&shared?.owner&&shared.closed&&!shared.delivered&&!!shared.request
+}
+function groupRef(){
+ const digits=String(parseInt(shared.request.replaceAll('-','').slice(0,12),16)%10000000000).padStart(10,'0');
+ return 'STR-G-'+digits.slice(0,5)+'-'+digits.slice(5)
 }
 function showDraft(){
  const a=individual[0],amount=sum(a);
  const lines=a.map((n,i)=>n?n+' × '+dishes[i]+' · '+euro(n*prices[i]):'').filter(Boolean);
  el('details').textContent=['PRUEBA · Pedido individual '+draftId,document.querySelector('h1.venue').textContent,
   'Carné '+(cardNumber||'pendiente'),'',...lines,'Total: '+euro(amount),'Pago en el establecimiento'].join('\n');
- const valid=/^\d{4}$/.test(cardNumber)&&/^[6-9]\d{8}$/.test(orderPhone);
+ configureSend(amount,/^\d{4}$/.test(cardNumber))
+}
+function configureSend(amount,verified){
+ const valid=verified&&/^[6-9]\d{8}$/.test(orderPhone);
  el('share-order').textContent=navigator.share?'Compartir pedido':'Copiar pedido';
  el('share-order').disabled=!valid||amount<1200;
  updateOrderLink();
@@ -169,10 +191,10 @@ function updateOrderLink(){
  link.removeAttribute('href');
  link.setAttribute('aria-disabled','true');
  el('share-info').textContent='';
- if(el('share-order').disabled||m!==1||document.hidden||!el('pickup-time').value)return '';
+ if(el('share-order').disabled||(m!==1&&!(canSendGroup()&&activeDraft===groupRef()))||document.hidden||!el('pickup-time').value)return '';
 
  const text=el('details').textContent+'\nRecogida: '+el('pickup-time').value+' h\nObservaciones: '+(el('notes').value.trim()||'Sin observaciones');
- el('new-order').hidden=false;
+ el('new-order').hidden=m!==1;
  link.href='https://wa.me/34'+orderPhone+'?text='+encodeURIComponent(text);
  link.setAttribute('aria-disabled','false');
  return text
@@ -181,14 +203,14 @@ el('individual-form').oninput=updateOrderLink;
 el('individual-form').onchange=updateOrderLink;
 el('individual-form').onsubmit=e=>e.preventDefault();
 el('whatsapp').onclick=e=>{
- if(!el('individual-form').reportValidity()||!el('whatsapp').hasAttribute('href')){e.preventDefault();return}
- el('new-order').hidden=false
+ if(!el('individual-form').reportValidity()||!updateOrderLink()){e.preventDefault();return}
+ el('new-order').hidden=m!==1
 };
 el('share-order').onclick=async()=>{
  if(!el('individual-form').reportValidity())return;
  const text=updateOrderLink();
  if(!text)return;
- el('new-order').hidden=false;
+ el('new-order').hidden=m!==1;
  try{
   if(navigator.share){await navigator.share({text});return}
   await navigator.clipboard.writeText(text);
@@ -202,7 +224,7 @@ el('share-order').onclick=async()=>{
 el('receipt').addEventListener('close',()=>el('whatsapp').removeAttribute('href'));
 
 function resetIndividual(){
- individual=[empty()];draftId='';el('individual-form').reset();el('new-order').hidden=true;
+ draftFields.clear();activeDraft='';individual=[empty()];draftId='';el('individual-form').reset();el('new-order').hidden=true;
 }
 el('new-order').onclick=()=>{
  if(!confirm('¿Vaciar la selección y empezar un pedido con otro número?'))return;
@@ -255,6 +277,8 @@ function renderGroup(){
  }));
  el('gadmin').hidden=!s.owner||s.closed||!joined;
  el('gsummary').hidden=!joined;
+ el('sendgroup').hidden=!canSendGroup();
+ if(el('receipt').open&&!el('individual-form').hidden&&m===2&&(!canSendGroup()||activeDraft!==groupRef()))el('receipt').close();
  el('greset').hidden=!s.owner||!s.closed;
  el('scanbox').hidden=!s.owner||s.closed;
  if(s.closed)stopScan();
@@ -440,6 +464,20 @@ el('gjoin').onclick=()=>syncOrder('join');
 el('grename').onclick=()=>{const name=prompt('Nombre del grupo',shared.title);if(name?.trim())syncOrder('rename',name.trim().slice(0,60))};
 el('gclose').onclick=()=>{if(!dirty&&confirm('Asumes el pago completo de '+moneyTotal()+'. Los platos quedarán bloqueados. Solo recibirán sello quienes autoricen antes de la entrega. ¿Cerrar pedido?'))syncOrder('close')};
 el('greset').onclick=()=>{if(confirm('¿Borrar este resumen y empezar otra prueba para el grupo?'))syncOrder('reset')};
+el('sendgroup').onclick=()=>{
+ if(!canSendGroup())return;
+ const ref=groupRef();
+ selectDraft(ref);
+ const lines=shared.members.flatMap((x,index)=>[
+  'Menú '+(index+1)+' · '+euro(x.amount),dishText(x)
+ ]);
+ el('details').textContent=['PRUEBA · Pedido conjunto '+ref,document.querySelector('h1.venue').textContent,
+  '',...lines,'Total: '+moneyTotal(),'Pago único en el establecimiento'].join('\n');
+ el('individual-form').hidden=false;
+ el('copy').hidden=el('group-notice').hidden=true;
+ configureSend(shared.members.reduce((total,x)=>total+x.amount,0),shared.members.every(x=>x.amount>=1200));
+ el('receipt').showModal()
+};
 el('gsummary').onclick=()=>{
  el('individual-form').hidden=true;el('copy').hidden=el('group-notice').hidden=false;
  el('details').textContent=[shared.title,...shared.members.map(x=>x.card+' · '+dishText(x)+' · '+euro(x.amount)),'Total '+moneyTotal(),'Pago único · '+(shared.creator)].join('\n');
@@ -496,7 +534,7 @@ async function refreshStamps(){
   if(error||!Number.isInteger(data?.stamps))throw Error();
   const n=data.stamps,free=Math.floor(n/10),extra=n%10;
   cardNumber=String(data.number);
-  if(el('receipt').open&&!el('individual-form').hidden)showDraft();
+  if(m===1&&el('receipt').open&&!el('individual-form').hidden)showDraft();
   el('member').textContent='Carné '+data.number;
   el('stamps').replaceChildren(...Array.from({length:10},(_,i)=>{
    const dot=document.createElement('span');
@@ -519,7 +557,7 @@ function hide(){
  el('share-info').textContent='';
  orderPhone=cardNumber='';
  clearCode();el('consent').hidden=el('pickup').hidden=el('invitation').hidden=true;busy=false;shared=null;el('cancel-result').textContent='';el('grows').replaceChildren();el('responsible').textContent='';el('personal').textContent='';el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
- for(const id of ['gcancel','gjoin','gadmin','gsummary','greset','gchoose','gdiscard'])el(id).hidden=true;
+ for(const id of ['gcancel','gjoin','gadmin','sendgroup','gsummary','greset','gchoose','gdiscard'])el(id).hidden=true;
  stampRequest++;clearStamps();el('categories').replaceChildren();summaryNode=null;revision++;box.hidden=true;status.hidden=false;
  status.textContent='Comprobando acceso…';
  document.querySelectorAll('.venue,.phone').forEach(node=>node.textContent='');
