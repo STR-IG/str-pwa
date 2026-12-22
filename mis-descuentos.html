@@ -23,7 +23,15 @@
 .place small{display:block;color:#a60011;margin-top:6px;font-size:14px}
 .place b{font-size:26px;color:#b50513}
 #back-list{margin:12px 0}
-</style><div style="padding:16px;text-align:center"><a href="app.html#area-privada">‹ Área privada</a><p id="access">Comprobando acceso…</p></div><div id="private" hidden><main><header><b>STR</b><small>Vista previa · Sin envío de pedidos</small></header><button id="invitation" class="primary" hidden>Pedido pendiente · Revisar y autorizar mi parte ›</button>
+#individual-form label{display:block;font-weight:650;margin-top:12px}
+#individual-form input,#notes{display:block;width:100%;min-width:0;background:#f6f5f3;color:#202020;border:1px solid #d2ccc8;font:16px system-ui;padding:10px;border-radius:10px;margin:6px 0}
+#individual-form small{display:block;font-weight:400}
+#whatsapp{width:100%;background:#11683d;color:white;margin-top:12px;padding:15px}
+#order-note{margin-top:10px}
+#receipt h2{margin:0;font-size:19px}
+#details{white-space:pre-wrap;margin:10px 0}
+#new-order{margin-top:8px;width:100%}
+</style><div style="padding:16px;text-align:center"><a href="app.html#area-privada">‹ Área privada</a><p id="access">Comprobando acceso…</p></div><div id="private" hidden><main><header><b>STR</b><small>Prueba · Sin cobros reales</small></header><button id="invitation" class="primary" hidden>Pedido pendiente · Revisar y autorizar mi parte ›</button>
 <div id="directory"><h1>Mis descuentos</h1><div id="categories"></div></div>
 <div id="detail" hidden><button id="back-list">‹ Mis descuentos</button>
 <article><div><em>Restaurante</em><h1 class="venue"></h1><p>Menú de mediodía<br>De lunes a viernes</p></div><img id="hero" alt=""></article>
@@ -56,9 +64,15 @@
 <div class="row"><h2>Menú de mediodía</h2><small id="count"></small></div><div class="chips" id="filters"></div><div id="grid"></div>
 <p><small>Las descripciones son parciales porque las capturas cortan algunos ingredientes. Consulta los ingredientes y alérgenos con el restaurante antes de pedir.</small></p><p id="rules"><small>Simulación de fidelización · Mínimo de 12 € por persona. Un sello por afiliado y pedido. Con 10 sellos, un menú gratis. Condiciones pendientes de confirmar.</small></p></div></main>
 <footer><b id="total"></b><button onclick="review()" id="review">Revisar pedido →</button></footer>
-<dialog id="receipt"><div class="row"><h2>Resumen de prueba</h2><button onclick="receipt.close()">Volver</button></div><pre id="details"></pre><p>Este resumen no genera un pedido, cobro ni sello real.</p><button class="primary" onclick="copyOrder()" id="copy">Copiar pedido</button><p><a href="">Llamar a <span class="venue"></span> · <span class="phone"></span></a></p></dialog>
+<dialog id="receipt"><div class="row"><h2>Resumen de prueba</h2><button onclick="receipt.close()">Volver</button></div><pre id="details"></pre><form id="individual-form" hidden>
+<label>Hora de recogida<input id="pickup-time" type="time" required></label>
+<label>Observaciones (opcional)<textarea id="notes" rows="2" maxlength="300" placeholder="Ej. Sin salsa de soja"></textarea></label>
+<small id="order-note" role="status"></small>
+<button type="submit" id="whatsapp">Enviar pedido por WhatsApp</button>
+<button type="button" id="new-order" hidden>Empezar otro pedido</button>
+</form><p id="group-notice">Este resumen no genera un pedido, cobro ni sello real.</p><button class="primary" onclick="copyOrder()" id="copy">Copiar pedido</button><p><a href="">Llamar a <span class="venue"></span> · <span class="phone"></span></a></p></dialog>
 </div><script src="str-qr.js"></script><script>
-let photos,dishes,desc,prices;const euro=n=>(n/100).toFixed(2).replace('.',',')+' €',el=id=>document.getElementById(id);
+let photos,dishes,desc,prices,orderPhone='',cardNumber='',draftId='',accountId='';const euro=n=>(n/100).toFixed(2).replace('.',',')+' €',el=id=>document.getElementById(id);
 const empty=()=>Array(10).fill(0),sum=a=>a.reduce((t,n,i)=>t+n*prices[i],0),label=i=>i?'Persona '+(i+1):'Yo';
 let m=0,filter=0,who=0,individual=[empty()],collective=[empty()],shared=null,dirty=false,busy=false;
 const people=()=>m===2?collective:individual;
@@ -101,13 +115,40 @@ if(m===2){
  if(dirty&&!conflict)window.syncOrder('save',JSON.stringify({card:editing,expected}));
  return
 }
-let p=people(),text=el('hero').parentNode.querySelector('h1').textContent+'\nMenú de mediodía\n'+'Pedido individual';
-p.forEach((a,i)=>{text+='\n\n'+label(i)+' · '+euro(sum(a))+'\n'+a.map((n,j)=>n?n+' × '+dishes[j]:'').filter(Boolean).join('\n')});
-text+='\n\nTotal · '+euro(p.reduce((s,a)=>s+sum(a),0));
-const valid=p.every(a=>sum(a)>=1200);
-el('details').textContent=text+(valid?'':'\n\nFaltan platos. Mínimo de 12 € por persona.');
-el('copy').disabled=!valid;el('copy').textContent='Copiar pedido';el('receipt').showModal()
+if(!draftId){
+ const digits=crypto.getRandomValues(new Uint32Array(2));
+ draftId='STR-'+Array.from(digits,n=>String(n%100000).padStart(5,'0')).join('-')
 }
+el('individual-form').hidden=false;
+el('copy').hidden=el('group-notice').hidden=true;
+showDraft();
+el('receipt').showModal()
+}
+function showDraft(){
+ const a=individual[0],amount=sum(a);
+ const lines=a.map((n,i)=>n?n+' × '+dishes[i]+' · '+euro(n*prices[i]):'').filter(Boolean);
+ el('details').textContent=['PRUEBA · Pedido individual '+draftId,document.querySelector('h1.venue').textContent,
+  'Carné '+(cardNumber||'pendiente'),'',...lines,'Total: '+euro(amount),'Pago en el establecimiento'].join('\n');
+ const valid=/^\d{4}$/.test(cardNumber)&&/^[6-9]\d{8}$/.test(orderPhone);
+ el('whatsapp').disabled=!valid||amount<1200;
+ el('order-note').textContent=!valid?'No se pudo verificar el carné o el teléfono. Cierra el resumen y actualiza la tarjeta.':amount<1200?'Pedido mínimo de 12 €.':
+ 'WhatsApp abrirá el chat con '+orderPhone.match(/.{3}/g).join(' ')+'. Revisa el mensaje y pulsa enviar allí. El destinatario verá tu número de WhatsApp. No hay cobro ni sello automático.'
+}
+el('individual-form').onsubmit=e=>{
+ e.preventDefault();
+ showDraft();
+ if(el('whatsapp').disabled||m!==1||document.hidden)return;
+ const text=el('details').textContent+'\nRecogida: '+el('pickup-time').value+' h\nObservaciones: '+(el('notes').value.trim()||'Sin observaciones');
+ el('new-order').hidden=false;
+ window.open('https://wa.me/34'+orderPhone+'?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')
+};
+function resetIndividual(){
+ individual=[empty()];draftId='';el('individual-form').reset();el('new-order').hidden=true;
+}
+el('new-order').onclick=()=>{
+ if(!confirm('¿Vaciar la selección y empezar un pedido con otro número?'))return;
+ resetIndividual();el('receipt').close();draw()
+};
 async function copyOrder(){try{await navigator.clipboard.writeText(el('details').textContent);el('copy').textContent='Copiado'}catch{const r=document.createRange();r.selectNodeContents(el('details'));getSelection().removeAllRanges();getSelection().addRange(r);el('copy').textContent='Texto seleccionado · Copia manualmente'}}
 
 </script><script type="module">
@@ -220,6 +261,7 @@ el('grename').onclick=()=>{const name=prompt('Nombre del grupo',shared.title);if
 el('gclose').onclick=()=>{if(!dirty&&confirm('Asumes el pago completo de '+moneyTotal()+'. Los platos quedarán bloqueados. Solo recibirán sello quienes autoricen antes de la entrega. ¿Cerrar pedido?'))syncOrder('close')};
 el('greset').onclick=()=>{if(confirm('¿Borrar este resumen y empezar otra prueba para los tres?'))syncOrder('reset')};
 el('gsummary').onclick=()=>{
+ el('individual-form').hidden=true;el('copy').hidden=el('group-notice').hidden=false;
  el('details').textContent=[shared.title,...shared.members.map(x=>x.card+' · '+dishText(x)+' · '+euro(x.amount)),'Total '+moneyTotal(),'Pago único · '+(shared.creator)].join('\n');
  el('copy').disabled=false;el('copy').textContent='Copiar pedido';el('receipt').showModal()
 };
@@ -273,6 +315,8 @@ async function refreshStamps(){
   if(key!==stampRequest)return;
   if(error||!Number.isInteger(data?.stamps))throw Error();
   const n=data.stamps,free=Math.floor(n/10),extra=n%10;
+  cardNumber=String(data.number);
+  if(el('receipt').open&&!el('individual-form').hidden)showDraft();
   el('member').textContent='Carné '+data.number;
   el('stamps').replaceChildren(...Array.from({length:10},(_,i)=>{
    const dot=document.createElement('span');
@@ -291,6 +335,7 @@ async function refreshStamps(){
 }
 el('update').onclick=refreshStamps;
 function hide(){
+ orderPhone=cardNumber='';
  clearCode();el('consent').hidden=el('pickup').hidden=el('invitation').hidden=true;busy=false;shared=null;el('grows').replaceChildren();el('responsible').textContent='';el('personal').textContent='';el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
  for(const id of ['gjoin','gadmin','gsummary','greset','gchoose','gdiscard'])el(id).hidden=true;
  stampRequest++;clearStamps();el('categories').replaceChildren();summaryNode=null;revision++;box.hidden=true;status.hidden=false;
@@ -312,6 +357,7 @@ async function load(){
   else{status.textContent='No hay descuentos disponibles para esta cuenta.';return}
   if(!data){box.hidden=false;status.hidden=true;return}
   document.querySelectorAll('.venue').forEach(node=>node.textContent=data.restaurant);
+  orderPhone=String(data.phone);
   ({photos,dishes,desc,prices}=data);
   document.querySelectorAll('.phone').forEach(span=>{
     span.textContent=data.phone.match(/.{1,3}/g).join(' ');
@@ -323,7 +369,9 @@ async function load(){
   if(m===2&&!el('detail').hidden){syncOrder();el('mode').scrollIntoView()}
  }catch{if(key===revision)status.textContent='No se pudo cargar la carta. Vuelve a entrar desde el área privada.'}
 }
-supabase.auth.onAuthStateChange(event=>{
+supabase.auth.onAuthStateChange((event,session)=>{
+ const nextId=session?.user?.id||'';
+ if(nextId!==accountId){resetIndividual();accountId=nextId}
  if(event==='SIGNED_OUT'){hide();location.replace('app.html#area-privada')}
  if(event==='INITIAL_SESSION'||event==='SIGNED_IN')setTimeout(load,0);
 });
