@@ -39,6 +39,8 @@
 <div id="group" hidden><aside>
 <h2 id="gtitle">Pedido conjunto</h2>
 <p id="ginfo" role="status"></p><div id="grows"></div>
+<div id="gchoose" hidden><label><b>¿Para quién pides?</b><select id="gtarget"></select></label><small>Elige un carné, añade sus platos y confirma. Puedes hacerlo por todo el grupo.</small></div>
+<button id="gdiscard" hidden>Descartar cambios y cargar pedido actualizado</button>
 <p id="gmsg" role="status"></p>
 <button id="gjoin" class="primary" hidden>Unirme al grupo</button>
 <div id="gadmin" hidden><label>Pago único a cargo de<select id="payer"></select></label>
@@ -56,10 +58,17 @@ const empty=()=>Array(10).fill(0),sum=a=>a.reduce((t,n,i)=>t+n*prices[i],0),labe
 let m=0,filter=0,who=0,individual=[empty()],collective=[empty()],shared=null,dirty=false,busy=false;
 const people=()=>m===2?collective:individual;
 const selfRow=()=>shared?.members.find(x=>x.card===shared.mine);
+let editing='',expected=null,conflict=false;
+const editRow=()=>shared?.members.find(x=>x.card===editing);
+function loadPart(){
+ expected=editRow()?.items?.slice()||null;
+ collective=[expected?.slice()||empty()];dirty=conflict=false;
+ el('gdiscard').hidden=true
+}
 function mode(i){m=i;draw();if(m===2)window.syncOrder()}
 function change(i,n){
- if(m===2&&(!selfRow()||shared.closed||busy))return;
- const a=people()[0];a[i]=Math.min(99,Math.max(0,a[i]+n));if(m===2){dirty=true;el('gclose').disabled=true;el('gmsg').textContent='Cambios sin confirmar';}draw()
+ if(m===2&&(!selfRow()||shared.closed||busy||conflict))return;
+ const a=people()[0];a[i]=Math.min(99,Math.max(0,a[i]+n));if(m===2){dirty=true;el('gdiscard').hidden=false;el('gclose').disabled=true;el('gmsg').textContent='Cambios sin confirmar';}draw()
 }
 function draw(){
 const a=people()[who],amount=people().reduce((s,p)=>s+sum(p),0);
@@ -75,13 +84,18 @@ el('review').textContent=m===2?(dirty?'Confirmar mis platos':'Mis platos confirm
 el('review').disabled=m===2?(!dirty||amount<1200):!amount;
 if(m===2){
  document.querySelector('footer').hidden=!selfRow()||shared.closed||el('detail').hidden;
- el('total').textContent='Mi parte · '+euro(amount);
+ el('total').textContent=(editing===shared?.mine?'Mi parte':editing)+' · '+euro(amount);
+ if(editing!==shared?.mine)el('review').textContent=dirty?'Confirmar '+editing:'Pedido guardado';
+ if(conflict)el('review').disabled=true;
  if(!selfRow())el('review').disabled=true;
- if(!dirty&&!amount)el('review').textContent='Elige tus platos';
+ if(!dirty&&!amount)el('review').textContent='Elige platos';
 }
 }
 function review(){
-if(m===2){window.syncOrder('confirm');return}
+if(m===2){
+ if(dirty&&!conflict)window.syncOrder('save',JSON.stringify({card:editing,expected}));
+ return
+}
 let p=people(),text=el('hero').parentNode.querySelector('h1').textContent+'\nMenú de mediodía\n'+'Pedido individual';
 p.forEach((a,i)=>{text+='\n\n'+label(i)+' · '+euro(sum(a))+'\n'+a.map((n,j)=>n?n+' × '+dishes[j]:'').filter(Boolean).join('\n')});
 text+='\n\nTotal · '+euro(p.reduce((s,a)=>s+sum(a),0));
@@ -108,16 +122,23 @@ function renderGroup(){
  el('grows').replaceChildren();
  for(const x of s.members){
    const row=document.createElement('p');
-   row.textContent=x.card+(x.card===s.mine?' (yo)':'')+(x.payer?' · Paga':'')+' · '+euro(x.amount)+' — '+dishText(x);
+   row.textContent=x.card+(x.card===s.mine?' (yo)':'')+(x.payer?' · Paga':'')+(x.delegated?' · Por el responsable':'')+' · '+euro(x.amount)+' — '+dishText(x);
    el('grows').append(row)
  }
  el('gjoin').hidden=!!joined||s.closed;
+ if(!s.roster?.includes(editing))editing=s.mine;
+ el('gchoose').hidden=!s.owner||s.closed||!joined;
+ el('gtarget').replaceChildren(...(s.roster||[]).map(card=>{
+   const saved=s.members.find(x=>x.card===card)?.items;
+   return new Option((card===s.mine?'Yo · ':'Carné ')+card+(saved?' · Confirmado':' · Pendiente'),card,false,card===editing)
+ }));
  el('gadmin').hidden=!s.owner||s.closed||!joined;
  el('gsummary').hidden=!joined;
  el('greset').hidden=!s.owner||!s.closed;
  el('gclose').disabled=ready!==s.size||dirty;
  el('payer').replaceChildren(...s.members.map(x=>new Option(x.card,x.card,x.payer,x.payer)));
- if(!dirty||s.closed||!joined){collective=[joined?.items?.slice()||empty()];dirty=false}
+ if(!dirty||s.closed||!joined)loadPart();else el('gdiscard').hidden=false;
+ if(dirty&&JSON.stringify(expected)!==JSON.stringify(editRow()?.items||null))conflict=true;
  draw()
 }
 window.syncOrder=async function(action='read',value=null){
@@ -126,17 +147,33 @@ window.syncOrder=async function(action='read',value=null){
  busy=true;
  const key=revision;
  try{
-  const {data,error}=await supabase.rpc('dubi_group',{p_action:action,p_items:action==='confirm'?collective[0]:null,p_value:value,p_revision:shared?.revision??null});
+  const {data,error}=await supabase.rpc('dubi_group',{p_action:action,p_items:action==='save'?collective[0]:null,p_value:value,p_revision:shared?.revision??null});
   if(key!==revision)return;
-  if(error||!data)throw Error();
-  if(action==='confirm'||action==='reset'||lastUser!==data.mine)dirty=false;
+  if(error||!data)throw error||Error();
+  if(action==='save'||action==='reset'||lastUser!==data.mine)dirty=false;
+  if(action==='reset'||lastUser!==data.mine)editing=data.mine;
   lastUser=data.mine;
   const changed=shared?.revision!==data.revision;
   shared=data;
   if(changed||action!=='read')renderGroup();
-  if(action!=='read'||changed)el('gmsg').textContent=data.closed?'':action==='confirm'?'Tus platos están confirmados.':selfRow()?.items?'Tu parte está confirmada.':selfRow()?'Elige tus platos abajo y confirma tu parte.':'Únete para elegir tus platos.';
- }catch{if(key===revision)el('gmsg').textContent='No se ha podido sincronizar. Revisa el grupo antes de confirmar.'}
+  if(action!=='read'||changed)el('gmsg').textContent=data.closed?'':conflict?'El pedido ha cambiado en otro móvil. Carga la versión actual antes de editar.':action==='save'?'Pedido guardado para '+editing+'.':dirty?'Cambios sin confirmar':!selfRow()?'Únete para elegir los platos.':editRow()?.items?'Pedido confirmado para '+editing+'.':'Elige los platos para '+editing+'.';
+  if(action==='save'&&data.owner)el('gtitle').scrollIntoView();
+ }catch(error){if(key===revision){
+    if(error.message==='order_changed'){conflict=true;el('gdiscard').hidden=false;el('review').disabled=true;el('gmsg').textContent='Otro móvil cambió este pedido. Carga la versión actual.'}
+    else el('gmsg').textContent='No se ha podido sincronizar. Revisa el grupo antes de confirmar.';
+    if(action==='save')el('gmsg').scrollIntoView()
+  }}
  finally{if(key===revision)busy=false}
+};
+el('gtarget').onchange=e=>{
+ if(busy||(dirty&&!confirm('¿Descartar los cambios sin confirmar?'))){e.target.value=editing;return}
+ editing=e.target.value;loadPart();filter=0;renderGroup();
+ el('gmsg').textContent='Selecciona los platos para '+editing+'.';
+ el('gtarget').scrollIntoView()
+};
+el('gdiscard').onclick=()=>{
+ if(busy)return;
+ loadPart();renderGroup();el('gmsg').textContent='Se han descartado los cambios locales.';syncOrder()
 };
 el('gjoin').onclick=()=>syncOrder('join');
 el('payer').onchange=e=>syncOrder('payer',e.target.value);
@@ -216,7 +253,7 @@ async function refreshStamps(){
 el('update').onclick=refreshStamps;
 function hide(){
  busy=false;shared=null;el('grows').replaceChildren();el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
- for(const id of ['gjoin','gadmin','gsummary','greset'])el(id).hidden=true;
+ for(const id of ['gjoin','gadmin','gsummary','greset','gchoose','gdiscard'])el(id).hidden=true;
  stampRequest++;clearStamps();el('categories').replaceChildren();summaryNode=null;revision++;box.hidden=true;status.hidden=false;
  status.textContent='Comprobando acceso…';
  document.querySelectorAll('.venue,.phone').forEach(node=>node.textContent='');
