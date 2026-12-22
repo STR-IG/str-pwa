@@ -1,0 +1,15 @@
+{
+  "name":"STR Colaboradores",
+  "short_name":"STR Colab.",
+  "id":"/str-pwa/colaboradores/",
+  "scope":"./",
+  "start_url":"./",
+  "lang":"es",
+  "display":"standalone",
+  "theme_color":"#c8071c",
+  "background_color":"#f5f5f6",
+  "icons":[
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

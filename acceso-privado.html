@@ -118,7 +118,7 @@
       'calendario-documento.html?documento=colores',
       'calendario-documento.html?documento=central'
     ]);
-    if(new URLSearchParams(location.search).get('next')==='lector-pruebas.html'){location.replace('acceso-establecimientos.html');}else{
+    if(new URLSearchParams(location.search).get('next')==='lector-pruebas.html'){location.replace('./colaboradores/');}else{
     const requestedDestination=new URLSearchParams(window.location.search).get('next');
     if(ALLOWED_DESTINATIONS.has(requestedDestination)){
       sessionStorage.setItem('strAfterLogin',requestedDestination);

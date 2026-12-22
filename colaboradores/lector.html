@@ -1,0 +1,80 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STR Colaboradores</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-title" content="STR Colab.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#c8071c">
+<script src="./install.js"></script>
+<style>body{margin:20px auto;padding:0 15px;max-width:490px;background:#f5f5f6;color:#242426;font:16px/1.45 system-ui}a{color:#af0011}section{margin-top:22px;border-radius:20px;padding:20px;background:white;text-align:center}small{font-weight:bold;color:#a00010}h1{font-size:23px}video{width:100%;max-height:42vh;border-radius:15px}strong{font-size:44px;letter-spacing:5px}button{width:100%;background:#c00013;color:white;border:0;border-radius:12px;padding:16px;margin-top:12px;font:700 16px system-ui}#actions button{background:#242426}button:disabled{opacity:.55}
+body{margin:0 auto;padding:24px 16px 40px;max-width:480px}
+header{display:flex;align-items:center;gap:12px;font-weight:800;font-size:21px;letter-spacing:-.6px;margin-bottom:24px}
+header img{border-radius:14px}
+main,section{box-shadow:0 6px 26px #19151c09;border:1px solid #eae8e8}
+#install{background:white;color:#ae0011;border:1px solid #e0ced0;font-weight:700}
+#installation{margin:8px 0 20px}
+#help{font-size:15px;margin-top:8px;padding:0 12px}
+#help b{background:none;color:inherit;font:700 15px system-ui;padding:0}
+#logout{display:block;text-align:center;margin:20px auto;color:#57575e}
+#reader h1{margin-top:8px}
+#reader video{background:#111}
+[hidden]{display:none!important}
+</style><header><img src="icon-192.png" width="56" height="56" alt="">STR Colaboradores</header>
+<p id="status">Comprobando acceso…</p>
+<section hidden id="reader"><small>SOLO PRUEBAS · SIN VALOR REAL</small><h1>Restaurante Asturianu Dubi</h1>
+<video id="dubi-video" playsinline muted hidden></video><p id="dubi-info" role="status">Muestra el QR del otro móvil.</p><strong id="dubi-number"></strong>
+<div hidden id="actions"><button id="stamp">Confirmar pedido de 12 € o más y sellar</button><button id="redeem">Canjear 10 sellos por un menú</button><p>Una operación por escaneo. Dispones de 60 segundos.</p></div>
+<button id="dubi-scan">Escanear carné</button></section>
+<div id="installation"><button id="install" type="button">Instalar STR Colaboradores</button>
+<div id="help" hidden><p><b>Android · Chrome</b><br>En el menú ⋮, elige «Añadir a pantalla de inicio» o «Instalar aplicación».</p>
+<p><b>iPhone · Safari</b><br>Pulsa Compartir, selecciona «Añadir a pantalla de inicio» y confirma con «Añadir».</p>
+<p>Si estás en un navegador integrado, abre esta página en Chrome o Safari.</p></div></div>
+<a href="./" id="logout">Cerrar sesión del establecimiento</a>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const supabaseUrl = 'https://icneigdnuntzugisexaz.supabase.co';
+const publishableKey = 'sb_publishable_apKjcPClIBTHS2wwN6qPsA_6Vm4tk9m';
+const supabase = createClient(supabaseUrl, publishableKey, { auth: { storageKey:'str-partner-auth-v1',detectSessionInUrl:false, persistSession:true, autoRefreshToken:true } });
+import {initReader} from '../dubi-reader.mjs?v=3';
+document.getElementById('logout').onclick=async e=>{
+ e.preventDefault();hide();await supabase.auth.signOut({scope:'local'});location.replace('./');
+};
+const el=id=>document.getElementById(id);
+let ticket,timeout,version=0;
+let isGroup=false;
+function select(t,group=false){
+  isGroup=group;
+  el('stamp').textContent=group?'Confirmar pago y entrega del grupo':'Confirmar pedido de 12 € o más y sellar';
+  el('redeem').hidden=group;
+  clearTimeout(timeout);ticket=t;el('actions').hidden=!t;
+  if(t)timeout=setTimeout(()=>{select(null);el('dubi-info').textContent='Tiempo agotado. Escanea un nuevo QR.'},60000);
+}
+const stop=initReader(supabase,select);
+function hide(){
+ version++;stop();el('reader').hidden=true;el('status').hidden=false;
+ el('status').textContent='Comprobando acceso…';
+}
+async function load(){
+ hide();if(document.hidden)return;
+ const key=version;
+ const {data:{session}}=await supabase.auth.getSession();
+ if(!session){location.replace('./');return}
+ const {data,error}=await supabase.rpc('is_dubi_tester');
+ if(key!==version)return;
+ if(error||data!==true){el('status').textContent='No hay acceso al lector. ';const a=document.createElement('a');a.textContent='Entrar como establecimiento';a.href='./';el('status').append(a);return}
+ el('status').hidden=true;el('reader').hidden=false;
+}
+async function act(action){
+ if(!ticket)return;
+ const key=version,t=ticket,group=isGroup;
+ select(null);el('dubi-scan').disabled=true;
+ const {data,error}=await (group?supabase.rpc('dubi_deliver',{p_ticket:t}):supabase.rpc('dubi_demo_action',{p_ticket:t,p_action:action}));
+ if(key!==version)return;
+ el('dubi-scan').disabled=false;
+ el('dubi-info').textContent=error?'No se pudo confirmar la operación.':data?(group?'Entrega confirmada. Solo se sellan las partes autorizadas.':action==='stamp'?'Sello de prueba añadido.':'Menú de prueba canjeado.'):'Operación no disponible. Comprueba los requisitos y escanea de nuevo.';
+}
+el('stamp').onclick=()=>act('stamp');el('redeem').onclick=()=>act('redeem');
+document.addEventListener('visibilitychange',load);
+window.addEventListener('pagehide',hide);window.addEventListener('pageshow',load);
+supabase.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')hide();else if(event==='INITIAL_SESSION'||event==='SIGNED_IN')setTimeout(load,0)});
+</script></html>
