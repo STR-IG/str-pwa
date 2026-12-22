@@ -27,13 +27,17 @@
 #offer-count{margin:12px 0;color:#605950}
 #directory summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #directory summary:before{content:'›';color:#b00016;font-size:23px}
-#directory details[open] summary:before{transform:rotate(90deg)}
+#directory details[open]>summary:before{transform:rotate(90deg)}
 #directory summary small{margin:0 0 0 auto}
-#directory .deal{padding:20px;border-top:1px solid #eee;overflow-wrap:anywhere}
-.deal .brand{display:flex;align-items:center;gap:14px}
-.deal img{width:80px;height:60px;object-fit:contain}
-.deal h2{margin:0;font:750 21px/1.2 system-ui}
-.deal h3{margin:14px 0 8px;color:#ac0011;font:800 21px/1.3 system-ui}
+#directory .deal{margin:0;border-radius:0;border-top:1px solid #eee;overflow-wrap:anywhere}
+#directory .brand{flex-wrap:nowrap;gap:14px;padding:16px;list-style:none}
+#directory .brand:before{order:1;margin-left:auto}
+#directory .brand::-webkit-details-marker{display:none}
+#directory .brand:focus-visible{outline:2px solid #ac0011;outline-offset:-3px}
+.deal img{width:clamp(74px,23vw,110px);height:auto;max-height:76px;object-fit:contain;border-radius:10px}
+.deal .brand span{min-width:0;font:750 18px/1.25 system-ui}
+.deal .terms{padding:0 18px 20px}
+.deal h3{margin:0 0 8px;color:#ac0011;font:800 21px/1.3 system-ui}
 .deal p{white-space:pre-line;margin:8px 0}
 .deal a{display:inline-block;margin:10px 8px 0 0;padding:12px 16px;color:white;background:#ad0011;border-radius:12px;font-weight:700;text-decoration:none}
 #individual-form label{display:block;font-weight:650;margin-top:12px}
@@ -580,13 +584,13 @@ function switchView(detail){
 }
 el('back-list').onclick=()=>{selected=null;switchView(false);window.scrollTo(0,0)};
 function offerCard(item){
- const card=document.createElement('div'),brand=document.createElement('div');
- card.className='deal';brand.className='brand';card.append(brand);
+ const panel=document.createElement('details'),brand=document.createElement('summary'),card=document.createElement('div');
+ panel.className='deal';brand.className='brand';card.className='terms';panel.append(brand,card);
  function text(parent,tag,value){
   const node=document.createElement(tag);node.textContent=value;parent.append(node);return node
  }
  if(item.logo_webp){const img=new Image();img.src=item.logo_webp;img.alt='';brand.append(img)}
- text(brand,'h2',item.name);
+ text(brand,'span',item.name);
  text(card,'h3',item.offer);
  if(item.conditions)text(card,'p',item.conditions);
  if(item.valid_until)text(card,'p','Hasta el '+item.valid_until.split('-').reverse().join('/'));
@@ -596,7 +600,7 @@ function offerCard(item){
   link.href=item.website;link.target='_blank';link.rel='noopener noreferrer'
  }
  if(item.phone)text(card,'a','Llamar · '+item.phone).href='tel:'+item.phone.replace(/[^+0-9]/g,'');
- return card
+ return panel
 }
 const normalized=value=>value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function directory(rows,data){
