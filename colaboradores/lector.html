@@ -18,6 +18,15 @@ main,section{box-shadow:0 6px 26px #19151c09;border:1px solid #eae8e8}
 #logout{display:block;text-align:center;margin:20px auto;color:#57575e}
 #reader h1{margin-top:8px}
 #reader video{background:#111}
+#hours{text-align:left}
+#hours summary{font-weight:750;font-size:19px;cursor:pointer}
+#hours label{font-weight:650;display:block;margin-top:12px}
+#hours select,#hours input{display:block;width:100%;box-sizing:border-box;font:16px system-ui;color:inherit;background:#f7f7f8;border:1px solid #ddd;border-radius:10px;padding:10px;margin-top:6px;min-width:0}
+#hours .slot{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee}
+#hours .slot button{width:auto;margin:0;padding:11px;font-size:14px;color:#444;background:#eee}
+#hours .slot button.active{background:#e2f6ec;color:#08613e}
+#hours .slot b{flex:1}
+#hours p{font-size:14px;color:#555}
 [hidden]{display:none!important}
 </style><header><img src="icon-192.png" width="56" height="56" alt="">STR Colaboradores</header>
 <p id="status">Comprobando acceso…</p>
@@ -25,6 +34,15 @@ main,section{box-shadow:0 6px 26px #19151c09;border:1px solid #eae8e8}
 <video id="dubi-video" playsinline muted hidden></video><p id="dubi-info" role="status">Muestra el QR del otro móvil.</p><strong id="dubi-number"></strong>
 <div hidden id="actions"><button id="stamp">Confirmar pedido de 12 € o más y sellar</button><button id="redeem">Canjear 10 sellos por un menú</button><p>Una operación por escaneo. Dispones de 60 segundos.</p></div>
 <button id="dubi-scan">Escanear carné</button></section>
+<section id="hours" hidden><details id="week">
+<summary>Horarios de entrega</summary>
+<p>Se repiten cada semana en horario peninsular. Los cambios se guardan al instante. Pulsa «Disponible» para pausar una hora o «Pausada» para reactivarla.</p>
+<label>Día de la semana<select id="weekday"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select></label>
+<div id="slots"></div>
+<form id="addtime"><label>Nueva hora<input type="time" required id="newtime"></label>
+<button>Añadir hora</button></form>
+<p id="timeinfo" role="status"></p><button id="retry" hidden>Actualizar horario</button>
+</details></section>
 <div id="installation"><button id="install" type="button">Instalar STR Colaboradores</button>
 <div id="help" hidden><p><b>Android · Chrome</b><br>En el menú ⋮, elige «Añadir a pantalla de inicio» o «Instalar aplicación».</p>
 <p><b>iPhone · Safari</b><br>Pulsa Compartir, selecciona «Añadir a pantalla de inicio» y confirma con «Añadir».</p>
@@ -42,6 +60,49 @@ document.getElementById('logout').onclick=async e=>{
 const el=id=>document.getElementById(id);
 let ticket,timeout,version=0;
 let isGroup=false;
+let timetable=null;
+const day=el('weekday'),info=el('timeinfo');
+function drawTimes(){
+ const entries=Object.entries(timetable.week[day.selectedIndex]).sort(([a],[b])=>a.localeCompare(b));
+ el('slots').textContent=entries.length?'':'Cerrado · Añade una hora para abrir este día.';
+ for(const [time,enabled] of entries){
+  const row=document.createElement('div'),label=document.createElement('b'),toggle=document.createElement('button'),remove=document.createElement('button');
+  row.className='slot';label.textContent=time;
+  toggle.textContent=enabled?'Disponible':'Pausada';
+  toggle.className=enabled?'active':'';
+  toggle.setAttribute('aria-label',(enabled?'Pausar ':'Activar ')+time);
+  toggle.onclick=()=>hours(enabled?'disable':'enable',time);
+  remove.textContent='Eliminar';
+  remove.onclick=()=>{if(confirm('¿Eliminar las '+time+' de los '+day.value.toLowerCase()+'?'))hours('remove',time)};
+  row.append(label,toggle,remove);el('slots').append(row)
+ }
+}
+async function hours(action='read',time=null){
+ const key=version;
+ info.textContent=action==='read'?'Consultando…':'Guardando…';
+ el('retry').hidden=true;
+ const lock=value=>el('week').querySelectorAll('button,input,select').forEach(x=>x.disabled=value);
+ lock(true);
+ try{
+  const {data,error}=await supabase.rpc('dubi_hours',{p_action:action,p_time:time,p_day:day.selectedIndex,p_revision:timetable?.revision??null});
+  if(key!==version)return;
+  if(error||!data)throw error;
+  timetable=data;drawTimes();
+  info.textContent=action==='read'?'':'Horario guardado.';
+  if(action==='enable')el('newtime').value=''
+ }catch{
+  if(key!==version)return;
+  timetable=null;el('slots').replaceChildren();info.textContent='No se pudo confirmar el horario. Actualiza antes de continuar.';el('retry').hidden=false
+ }finally{if(key===version){lock(!timetable);el('retry').disabled=false}}
+}
+el('retry').onclick=()=>hours();
+day.onchange=()=>{info.textContent='';drawTimes()};
+el('addtime').onsubmit=e=>{
+ e.preventDefault();
+ const time=el('newtime').value;
+ if(timetable.week[day.selectedIndex][time]){info.textContent='Esta hora ya está disponible.';return}
+ hours('enable',time)
+};
 function select(t,group=false){
   isGroup=group;
   el('stamp').textContent=group?'Confirmar pago y entrega del grupo':'Confirmar pedido de 12 € o más y sellar';
@@ -51,7 +112,7 @@ function select(t,group=false){
 }
 const stop=initReader(supabase,select);
 function hide(){
- version++;stop();el('reader').hidden=true;el('status').hidden=false;
+ version++;el('hours').hidden=true;timetable=null;stop();el('reader').hidden=true;el('status').hidden=false;
  el('status').textContent='Comprobando acceso…';
 }
 async function load(){
@@ -62,7 +123,7 @@ async function load(){
  const {data,error}=await supabase.rpc('is_dubi_tester');
  if(key!==version)return;
  if(error||data!==true){el('status').textContent='No hay acceso al lector. ';const a=document.createElement('a');a.textContent='Entrar como establecimiento';a.href='./';el('status').append(a);return}
- el('status').hidden=true;el('reader').hidden=false;
+ el('status').hidden=true;el('reader').hidden=false;el('hours').hidden=false;hours();
 }
 async function act(action){
  if(!ticket)return;

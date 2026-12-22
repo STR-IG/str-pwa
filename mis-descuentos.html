@@ -24,7 +24,7 @@
 .place b{font-size:26px;color:#b50513}
 #back-list{margin:12px 0}
 #individual-form label{display:block;font-weight:650;margin-top:12px}
-#individual-form input,#notes{display:block;width:100%;min-width:0;background:#f6f5f3;color:#202020;border:1px solid #d2ccc8;font:16px system-ui;padding:10px;border-radius:10px;margin:6px 0}
+#individual-form select,#notes{display:block;width:100%;min-width:0;background:#f6f5f3;color:#202020;border:1px solid #d2ccc8;font:16px system-ui;padding:10px;border-radius:10px;margin:6px 0}
 #individual-form small{display:block;font-weight:400}
 #whatsapp{display:block;text-align:center;border-radius:12px;text-decoration:none;cursor:pointer}#whatsapp[aria-disabled=true]{opacity:.55}#share-order{width:100%;margin-top:8px}#whatsapp{width:100%;background:#11683d;color:white;margin-top:12px;padding:15px}
 #order-note{margin-top:10px}
@@ -91,7 +91,8 @@
 <p><small>Las descripciones son parciales porque las capturas cortan algunos ingredientes. Consulta los ingredientes y alérgenos con el restaurante antes de pedir.</small></p><p id="rules"><small>Simulación de fidelización · Mínimo de 12 € por persona. Un sello por afiliado y pedido. Con 10 sellos, un menú gratis. Condiciones pendientes de confirmar.</small></p></div></main>
 <footer><b id="total"></b><button onclick="review()" id="review">Revisar pedido →</button></footer>
 <dialog id="receipt"><div class="row"><h2>Resumen de prueba</h2><button onclick="receipt.close()">Volver</button></div><pre id="details"></pre><form id="individual-form" hidden>
-<label>Hora de recogida<input id="pickup-time" type="time" required></label>
+<label>Día y hora de entrega<select id="pickup-time" required><option value="">Consultando horarios…</option></select></label>
+<small id="slot-info" role="status"></small>
 <label>Observaciones (opcional)<textarea id="notes" rows="2" maxlength="300" placeholder="Ej. Sin salsa de soja"></textarea></label>
 <small id="order-note" role="status"></small>
 <a id="whatsapp" target="_blank" rel="noopener noreferrer" tabindex="0">Abrir pedido en WhatsApp</a>
@@ -156,14 +157,18 @@ el('receipt').showModal()
 }
 let activeDraft='';
 const draftFields=new Map();
+let wantedSlot='',slotVersion=0;
 function selectDraft(id){
  if(activeDraft!==id){
-  if(activeDraft)draftFields.set(activeDraft,[el('pickup-time').value,el('notes').value]);
-  [el('pickup-time').value,el('notes').value]=draftFields.get(id)||['',''];
+  if(activeDraft)draftFields.set(activeDraft,[wantedSlot,el('notes').value]);
+  [wantedSlot,el('notes').value]=draftFields.get(id)||['',''];
   activeDraft=id;
  }
  el('new-order').hidden=true;
+ el('pickup-time').replaceChildren(new Option('Consultando horarios…',''));
+ window.refreshSlots()
 }
+el('pickup-time').onchange=()=>{wantedSlot=el('pickup-time').value};
 function canSendGroup(){
  return m===2&&shared?.owner&&shared.closed&&!shared.delivered&&!!shared.request
 }
@@ -193,7 +198,7 @@ function updateOrderLink(){
  el('share-info').textContent='';
  if(el('share-order').disabled||(m!==1&&!(canSendGroup()&&activeDraft===groupRef()))||document.hidden||!el('pickup-time').value)return '';
 
- const text=el('details').textContent+'\nRecogida: '+el('pickup-time').value+' h\nObservaciones: '+(el('notes').value.trim()||'Sin observaciones');
+ const text=el('details').textContent+'\nEntrega: '+el('pickup-time').selectedOptions[0].textContent+'\nObservaciones: '+(el('notes').value.trim()||'Sin observaciones');
  el('new-order').hidden=m!==1;
  link.href='https://wa.me/34'+orderPhone+'?text='+encodeURIComponent(text);
  link.setAttribute('aria-disabled','false');
@@ -221,10 +226,10 @@ el('share-order').onclick=async()=>{
   el('share-info').style.whiteSpace='pre-wrap'
  }
 };
-el('receipt').addEventListener('close',()=>el('whatsapp').removeAttribute('href'));
+el('receipt').addEventListener('close',()=>{slotVersion++;el('whatsapp').removeAttribute('href')});
 
 function resetIndividual(){
- draftFields.clear();activeDraft='';individual=[empty()];draftId='';el('individual-form').reset();el('new-order').hidden=true;
+ draftFields.clear();activeDraft=wantedSlot='';individual=[empty()];draftId='';el('individual-form').reset();el('new-order').hidden=true;
 }
 el('new-order').onclick=()=>{
  if(!confirm('¿Vaciar la selección y empezar un pedido con otro número?'))return;
@@ -240,6 +245,32 @@ const supabase = createClient(supabaseUrl, publishableKey, { auth: { detectSessi
 const box=el('private'),status=el('access');
 let revision=0,stampRequest=0,selected=null,summaryNode;
 let direct=location.hash==='#grupo',lastUser=null;
+window.refreshSlots=async()=>{
+ const token=++slotVersion,select=el('pickup-time'),info=el('slot-info');
+ try{
+  const {data,error}=await supabase.rpc('dubi_slots');
+  if(token!==slotVersion)return;
+  if(error||!Array.isArray(data))throw Error();
+  const options=data.map(({date,time})=>{
+   const label=new Date(date+'T12:00:00Z').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Madrid'});
+   return new Option(label+' · '+time+' h',date+'T'+time)
+  });
+  const missing=wantedSlot&&!options.some(x=>x.value===wantedSlot);
+  if(missing)wantedSlot='';
+  const values=options.map(x=>x.value).join(',');
+  if(select.dataset.values!==values||select.options.length!==options.length+1||select.value!==wantedSlot||!options.length){
+   select.replaceChildren(new Option(options.length?'Selecciona una hora':'Sin horas disponibles',''),...options);
+   select.dataset.values=values;select.value=wantedSlot;
+   info.textContent=missing?'Esa hora ya no está disponible. Elige otra.':options.length?'Horario peninsular · Próximos 8 días.':'El restaurante no tiene horas disponibles en los próximos 8 días.';
+   updateOrderLink()
+  }
+ }catch{
+  if(token!==slotVersion)return;
+  select.replaceChildren(new Option('Horario no disponible',''));delete select.dataset.values;
+  info.textContent='No se pudo consultar el horario. Se volverá a intentar automáticamente.';updateOrderLink()
+ }
+};
+setInterval(()=>{if(!document.hidden&&el('receipt').open&&!el('individual-form').hidden)window.refreshSlots()},15000);
 const moneyTotal=()=>euro(shared.members.reduce((a,b)=>a+b.amount,0));
 const dishText=x=>x.items?x.items.map((q,i)=>q?q+' × '+dishes[i]:'').filter(Boolean).join(', '):'Sin confirmar';
 function renderGroup(){
