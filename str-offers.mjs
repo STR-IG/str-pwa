@@ -19,27 +19,45 @@ function offerCard(item){
  return panel
 }
 const normalized=value=>value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const standard=['Restauración','Deportes','Salud','Viajes','Formación','Comercio','Ocio','Servicios'];
+const keyFor=value=>normalized(value)==='deporte'?'deportes':normalized(value);
 export function renderOffers(rows,other=null,after=null){
- const search=el('offer-search'),query=normalized(search.value);
- search.oninput=()=>renderOffers(rows,other,after);
- const groups=new Map();
+ const search=el('offer-search'),bar=el('offer-sections'),root=el('categories'),count=el('offer-count');
+ const names=new Map(standard.map(label=>[keyFor(label),label]));
  for(const row of rows){
-   if(!normalized([row.category,row.name,row.offer,row.conditions,row.address].join(' ')).includes(query))continue;
-   const key=Array.from(groups.keys()).find(k=>normalized(k)===normalized(row.category))||row.category.trim();
-   if(!groups.has(key))groups.set(key,[]);
-   groups.get(key).push(row);
+   const key=keyFor(row.category);
+   if(!names.has(key))names.set(key,row.category.trim())
  }
- const root=el('categories');root.replaceChildren();after?.(false);
- el('offer-count').textContent=groups.size?groups.size===1?'1 categoría disponible':groups.size+' categorías disponibles':'No hay coincidencias.';
- for(const [category,items] of groups){
-   const group=document.createElement('details'),head=document.createElement('summary'),count=document.createElement('small');
-   head.textContent=category;count.textContent=items.length===1?'1 establecimiento':items.length+' establecimientos';
-   head.append(count);group.append(head);group.open=!!query||groups.size<=3;
-   for(const item of items){
-     if(item.offer){group.append(offerCard(item));continue}
-     group.append(other(item));
-   }
-   root.append(group);
+ let active='';
+ const choices=new Map();
+ function draw(){
+   const query=normalized(search.value);
+   const matches=rows.filter(row=>{
+     const key=keyFor(row.category);
+     return (!active||active===key)&&normalized([names.get(key),row.category,row.name,row.offer,row.conditions,row.address].join(' ')).includes(query)
+   });
+   for(const [key,button] of choices)button.setAttribute('aria-pressed',String(key===active));
+   el('all-offers').hidden=!active&&!query;
+   root.replaceChildren();after?.(false);
+   const title=active?names.get(active):'Todos los descuentos';
+   count.textContent=matches.length?title+' · '+matches.length+(matches.length===1?' establecimiento':' establecimientos'):
+     query?'No hay coincidencias.':active?'Todavía no hay descuentos en '+title+'.':'Todavía no hay descuentos publicados.';
+   for(const item of matches)root.append(item.offer?offerCard(item):other(item));
+   after?.(true)
  }
- after?.(true);
+ bar.replaceChildren();
+ for(const [key,label] of names){
+   const button=document.createElement('button');
+   button.type='button';button.textContent=label;
+   button.onclick=()=>{
+     active=active===key?'':key;
+     search.value='';draw();
+     button.scrollIntoView({block:'nearest',inline:'nearest'})
+   };
+   choices.set(key,button);bar.append(button)
+ }
+ el('all-offers').onclick=()=>{active='';search.value='';bar.scrollLeft=0;draw()};
+ search.oninput=()=>{active='';draw()};
+ el('offer-form').onsubmit=e=>{e.preventDefault();active='';draw();search.blur()};
+ draw()
 }

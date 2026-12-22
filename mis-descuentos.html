@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mis descuentos · STR</title>
-<link rel="stylesheet" href="str-offers.css"><style>
+<link rel="stylesheet" href="str-offers.css?v=sections1"><style>
 *{box-sizing:border-box}body{margin:0;color:#21201f;background:#f7f5f1;font:15px/1.45 system-ui}main{max-width:920px;margin:auto;padding:16px 14px 130px}header,.row,nav,footer,.qty{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:15px}header b{font:bold italic 21px Arial;color:white;background:#cc0012;padding:6px 12px;border-radius:8px}small{color:#655f59}a{color:#aa0012;font-weight:700}article{position:relative;background:#141413;overflow:hidden;color:white;border-radius:22px;padding:24px 20px;isolation:isolate}article img{position:absolute;right:-5%;top:50%;transform:translateY(-50%) rotate(-12deg);width:43%;z-index:-1;mask-image:radial-gradient(ellipse,#000 58%,transparent 72%)}article div{width:69%}em{font:700 11px system-ui;letter-spacing:1.6px;text-transform:uppercase;color:#ff9486}h1{font:normal clamp(34px,6vw,57px)/1.02 Georgia;margin:8px 0 15px}h2{font-size:21px;margin:12px 0}article p{margin:0;font-size:14px}section,aside{background:white;border-radius:16px;border:1px solid #eae5dd;padding:14px}aside{margin:12px 0}button,input,select{font:600 14px system-ui;border:none;border-radius:11px;padding:11px;color:inherit;background:#edeae6}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button.on,footer,.primary{background:#bd0719;color:white}nav button{flex:1}nav{margin:8px 0 12px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chips button{font-size:13px;padding:9px 12px;border-radius:24px}.chips .on{background:#202020}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,302px),1fr));gap:10px}section{display:flex;align-items:center;gap:12px;padding:10px}section img{width:34%;border-radius:11px}section div:first-of-type{flex:1;min-width:0}h3{margin:0;font-size:17px}section small{display:block;font-size:12px;margin:3px 0 8px}section b{font-size:15px;white-space:nowrap}.qty button{padding:0;width:32px;height:34px;font-size:19px}.qty{gap:7px}footer{position:fixed;bottom:12px;width:min(92%,700px);left:50%;transform:translateX(-50%);border-radius:17px;padding:13px 15px;box-shadow:0 6px 24px #0002}footer button{background:white;color:#ae0011}dialog{border:none;border-radius:20px;padding:20px;width:min(94%,480px);max-height:88dvh}dialog::backdrop{background:#16131099}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 system-ui}input,select{max-width:100%;width:100%;margin:5px 0 10px}#contact{flex-wrap:wrap}#contact div{flex:1;min-width:155px}#contact a{white-space:nowrap}button:focus-visible{outline:3px solid orange}#mode button{font-size:13px;padding:10px 6px}[hidden]{display:none!important}
 
 #loyalty{padding:18px;border:1px solid #e6dcd5;background:white;margin:12px 0}
@@ -22,7 +22,7 @@
 #details{white-space:pre-wrap;margin:10px 0}
 #new-order{margin-top:8px;width:100%}
 </style><div style="padding:16px;text-align:center"><a href="app.html#area-privada">‹ Área privada</a><p id="access">Comprobando acceso…</p></div><div id="private" hidden><main><header><b>STR</b><small id="catalog-label">Ofertas para afiliados</small></header><button id="invitation" class="primary" hidden>Invitación o pedido pendiente · Revisar ›</button>
-<div id="directory"><h1>Mis descuentos</h1><input type="search" id="offer-search" placeholder="Buscar categoría, negocio u oferta" aria-label="Buscar descuentos"><p id="offer-count" role="status"></p><div id="categories"></div></div>
+<div id="directory"><div class="offer-top"><h1>Mis descuentos</h1><form id="offer-form" role="search"><input type="search" id="offer-search" placeholder="Buscar categoría, negocio u oferta" aria-label="Buscar descuentos"><button type="submit">Buscar</button></form></div><div id="offer-sections" role="group" aria-label="Categorías de descuentos"></div><div class="results-row"><p id="offer-count" role="status"></p><button id="all-offers" type="button" hidden>Ver todos</button></div><div id="categories"></div></div>
 <div id="detail" hidden><button id="back-list">‹ Mis descuentos</button>
 <article><div><em>Restaurante</em><h1 class="venue"></h1><p>Horarios según la modalidad y el menú</p></div><img id="hero" alt=""></article>
 <aside id="loyalty">
@@ -556,7 +556,7 @@ function switchView(detail){
  document.querySelector('footer').hidden=!detail||!m;
 }
 el('back-list').onclick=()=>{selected=null;switchView(false);window.scrollTo(0,0)};
-import {renderOffers} from './str-offers.mjs';
+import {renderOffers} from './str-offers.mjs?v=sections1';
 function directory(rows,data){
  renderOffers(rows,item=>{
      const place=document.createElement('button'),title=document.createElement('span'),sub=document.createElement('small');
@@ -614,7 +614,7 @@ function hide(){
  orderPhone=cardNumber='';
  clearCode();el('consent').hidden=el('pickup').hidden=el('invitation').hidden=true;busy=false;shared=null;el('cancel-result').textContent='';el('grows').replaceChildren();el('responsible').textContent='';el('personal').textContent='';el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
  for(const id of ['gcancel','gjoin','gadmin','sendgroup','gsummary','greset','gchoose','gdiscard'])el(id).hidden=true;
- stampRequest++;clearStamps();el('categories').replaceChildren();el('offer-search').oninput=null;summaryNode=null;revision++;box.hidden=true;status.hidden=false;
+ stampRequest++;clearStamps();el('categories').replaceChildren();el('offer-search').oninput=el('offer-form').onsubmit=el('all-offers').onclick=null;el('offer-sections').replaceChildren();summaryNode=null;revision++;box.hidden=true;status.hidden=false;
  status.textContent='Comprobando acceso…';
  document.querySelectorAll('.venue,.phone').forEach(node=>node.textContent='');
  document.querySelectorAll('#private a').forEach(node=>node.removeAttribute('href'));
