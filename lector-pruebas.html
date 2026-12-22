@@ -10,13 +10,17 @@ import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 const supabaseUrl = 'https://icneigdnuntzugisexaz.supabase.co';
 const publishableKey = 'sb_publishable_apKjcPClIBTHS2wwN6qPsA_6Vm4tk9m';
 const supabase = createClient(supabaseUrl, publishableKey, { auth: { storageKey:'str-partner-auth-v1',detectSessionInUrl:false, persistSession:true, autoRefreshToken:true } });
-import {initReader} from './dubi-reader.mjs?v=2';
+import {initReader} from './dubi-reader.mjs?v=3';
 document.getElementById('logout').onclick=async e=>{
  e.preventDefault();hide();await supabase.auth.signOut({scope:'local'});location.replace('acceso-establecimientos.html');
 };
 const el=id=>document.getElementById(id);
 let ticket,timeout,version=0;
-function select(t){
+let isGroup=false;
+function select(t,group=false){
+  isGroup=group;
+  el('stamp').textContent=group?'Confirmar pago y entrega del grupo':'Confirmar pedido de 12 € o más y sellar';
+  el('redeem').hidden=group;
   clearTimeout(timeout);ticket=t;el('actions').hidden=!t;
   if(t)timeout=setTimeout(()=>{select(null);el('dubi-info').textContent='Tiempo agotado. Escanea un nuevo QR.'},60000);
 }
@@ -35,12 +39,12 @@ async function load(){
 }
 async function act(action){
  if(!ticket)return;
- const key=version,t=ticket;
+ const key=version,t=ticket,group=isGroup;
  select(null);el('dubi-scan').disabled=true;
- const {data,error}=await supabase.rpc('dubi_demo_action',{p_ticket:t,p_action:action});
+ const {data,error}=await (group?supabase.rpc('dubi_deliver',{p_ticket:t}):supabase.rpc('dubi_demo_action',{p_ticket:t,p_action:action}));
  if(key!==version)return;
  el('dubi-scan').disabled=false;
- el('dubi-info').textContent=error?'No se pudo confirmar la operación.':data?(action==='stamp'?'Sello de prueba añadido.':'Menú de prueba canjeado.'):'Operación no disponible. Comprueba los requisitos y escanea de nuevo.';
+ el('dubi-info').textContent=error?'No se pudo confirmar la operación.':data?(group?'Entrega confirmada. Solo se sellan las partes autorizadas.':action==='stamp'?'Sello de prueba añadido.':'Menú de prueba canjeado.'):'Operación no disponible. Comprueba los requisitos y escanea de nuevo.';
 }
 el('stamp').onclick=()=>act('stamp');el('redeem').onclick=()=>act('redeem');
 document.addEventListener('visibilitychange',load);

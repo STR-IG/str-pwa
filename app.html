@@ -280,9 +280,21 @@ const testReader=document.createElement('a');
 testReader.href='acceso-establecimientos.html';
 testReader.textContent='Escanear carné · Restaurante de prueba';
 testReader.style.cssText='grid-column:1/-1;background:#bc0010;color:white;font-weight:bold;padding:18px;border-radius:16px;text-decoration:none';
+const invite=document.createElement('a');
+invite.href='mis-descuentos.html#grupo';
+invite.textContent='Pedido conjunto pendiente · Revisa tus platos y autoriza el sello ›';
+invite.style.cssText='grid-column:1/-1;color:white;background:#ad0012;font-weight:700;padding:16px;border-radius:14px;text-decoration:none';
+let watchInvite;
+async function checkInvite(version){
+ if(document.hidden||version!==passVersion)return;
+ const {data}=await supabase.rpc('dubi_invite');
+ if(version!==passVersion||document.hidden)return;
+ if(data===true)document.querySelector('#area-privada + .area-grid')?.prepend(invite);
+ else invite.remove();
+}
 let passVersion=0;
 async function refreshPass(){
-  const version=++passVersion;
+  const version=++passVersion;invite.remove();clearInterval(watchInvite);
   passLink.remove();testReader.remove();
   for(const [,link] of discountPreviews)link.remove();
   if(document.hidden)return;
@@ -296,7 +308,11 @@ async function refreshPass(){
   if(error||data?.length!==1||version!==passVersion)return;
   const admin=await supabase.rpc('can_manage_str_partners');
   if(!admin.error&&admin.data===true&&version===passVersion&&!document.hidden)
-    for(const [slot,link] of discountPreviews)slot.after(link);
+    {
+      for(const [slot,link] of discountPreviews)slot.after(link);
+      checkInvite(version);
+      watchInvite=setInterval(()=>checkInvite(version),10000);
+    }
 }
 supabase.auth.onAuthStateChange(()=>setTimeout(refreshPass,0));
 document.addEventListener('visibilitychange',refreshPass);

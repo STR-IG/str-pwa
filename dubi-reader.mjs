@@ -22,6 +22,8 @@ export function initReader(client,demo=null){
   }
   function hide(){if(document.hidden)stop()}
   async function check(token){
+    const group=!!demo&&token.startsWith('STR-GROUP:');
+    if(group)token=token.slice(10);
     stop();
     document.addEventListener('visibilitychange',hide);
     window.addEventListener('pagehide',stop);
@@ -33,12 +35,12 @@ export function initReader(client,demo=null){
     button.disabled=true;
     info.textContent='Validando…';
     try{
-      const {data,error}=await client.rpc(demo?'dubi_demo_scan':'asturianu_test_scan',{p_token:token});
+      const {data,error}=await client.rpc(group?'dubi_scan_group':demo?'dubi_demo_scan':'asturianu_test_scan',{p_token:token});
       if(id!==version)return;
       if(error)throw error;
-      info.textContent=data?'✓ Carné válido':'Código caducado, utilizado o no válido. Prueba con un nuevo QR.';
+      info.textContent=data?(group?'✓ Pedido conjunto · Paga el carné':'✓ Carné válido'):'Código caducado, utilizado o no válido. Prueba con un nuevo QR.';
       number.textContent=(demo?data?.number:data)||'';
-      if(demo&&data)demo(data.ticket);
+      if(demo&&data)demo(data.ticket,group);
     }catch{if(id===version)info.textContent='No se pudo validar. Comprueba la sesión y la conexión.'}
     finally{if(id===version)button.disabled=false}
   }
