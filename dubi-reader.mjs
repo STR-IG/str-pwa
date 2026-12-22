@@ -1,11 +1,12 @@
 import './jsQR.js';
-export function initReader(client){
+export function initReader(client,demo=null){
   const video=document.querySelector('#dubi-video'), info=document.querySelector('#dubi-info');
   const number=document.querySelector('#dubi-number'), button=document.querySelector('#dubi-scan');
   let active=false, version=0, task;
   const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
   function stop(){
     ++version;
+    demo?.(null);
     clearTimeout(task);
     active=false;
     video.srcObject?.getTracks().forEach(t=>t.stop());
@@ -32,11 +33,12 @@ export function initReader(client){
     button.disabled=true;
     info.textContent='Validando…';
     try{
-      const {data,error}=await client.rpc('asturianu_test_scan',{p_token:token});
+      const {data,error}=await client.rpc(demo?'dubi_demo_scan':'asturianu_test_scan',{p_token:token});
       if(id!==version)return;
       if(error)throw error;
       info.textContent=data?'✓ Carné válido':'Código caducado, utilizado o no válido. Prueba con un nuevo QR.';
-      number.textContent=data||'';
+      number.textContent=(demo?data?.number:data)||'';
+      if(demo&&data)demo(data.ticket);
     }catch{if(id===version)info.textContent='No se pudo validar. Comprueba la sesión y la conexión.'}
     finally{if(id===version)button.disabled=false}
   }
