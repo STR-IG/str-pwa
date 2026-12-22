@@ -46,6 +46,8 @@
 <nav id="mode"><button onclick="mode(0)">Ver carta</button><button onclick="mode(1)">Individual</button><button onclick="mode(2)">Pedido conjunto</button></nav>
 <div id="group" hidden><aside>
 <h2 id="gtitle">Pedido conjunto</h2>
+<button id="gcancel" type="button" hidden style="background:white;color:#ab0010;border:1px solid #bf0717;width:100%">Cancelar pedido conjunto</button>
+<div id="cancel-result" role="status"></div>
 <p id="responsible"></p>
 <aside id="consent" hidden style="background:#fff2df" role="status">
 <b>¿Es correcto tu pedido?</b><p id="personal"></p><p>Solo tú puedes autorizar tu parte para recibir un sello de prueba. Si rechazas, tus platos siguen en el total del responsable sin generar sello.</p>
@@ -212,6 +214,13 @@ function renderGroup(){
    if(x.items)row.append(document.createElement('br'),x.state==='accepted'?'✓ Autorizado':x.state==='rejected'?'Rechazado · Sin sello':s.delivered?'Sin autorización · Sin sello':'Pendiente de autorización');
    el('grows').append(row)
  }
+ el('gcancel').hidden=!s.owner||s.closed||!s.members.length;
+ if(!s.members.length){
+   el('responsible').textContent='No hay ningún pedido en curso.';
+   el('ginfo').textContent='';
+   if(el('receipt').open)el('receipt').close();
+   el('details').textContent='';
+ }
  el('gjoin').hidden=!!joined||s.closed;
  if(!s.roster?.includes(editing))editing=s.mine;
  el('gchoose').hidden=!s.owner||s.closed||!joined;
@@ -233,20 +242,28 @@ window.syncOrder=async function(action='read',value=null){
  busy=true;
  const key=revision;
  try{
-  const {data,error}=await supabase.rpc('dubi_group',{p_action:action,p_items:action==='save'?collective[0]:null,p_value:value,p_revision:shared?.revision??null});
+  const {data,error}=action==='cancel'?await supabase.rpc('cancel_dubi_trial',{p_revision:value}):await supabase.rpc('dubi_group',{p_action:action,p_items:action==='save'?collective[0]:null,p_value:value,p_revision:shared?.revision??null});
   if(key!==revision)return;
   if(error||!data)throw error||Error();
   if(action==='save'||action==='reset'||lastUser!==data.mine)dirty=false;
   if(action==='reset'||lastUser!==data.mine)editing=data.mine;
   lastUser=data.mine;
   const changed=shared?.revision!==data.revision;
+  const cleared=shared?.members.length&&!data.members.length;
   shared=data;
+  if(cleared||action==='cancel'){
+    dirty=conflict=false;editing=data.mine;collective=[empty()];filter=0;
+    el('cancel-result').textContent='El pedido se ha vaciado. Los sellos no han cambiado.';
+  }else if(data.members.length)el('cancel-result').textContent='';
   if(changed||action!=='read')renderGroup();
   if(action!=='read'||changed)el('gmsg').textContent=data.closed?'':conflict?'El pedido ha cambiado en otro móvil. Carga la versión actual antes de editar.':action==='save'?'Pedido guardado para '+editing+'.':dirty?'Cambios sin guardar':!selfRow()?'Únete para elegir los platos.':editRow()?.items?'Platos guardados para '+editing+'.':'Elige los platos para '+editing+'.';
   if(action==='save')el('gtitle').scrollIntoView();
   if(action==='accept'||action==='reject')el('gmsg').textContent=action==='accept'?'Has autorizado tu parte.':'Has rechazado tu parte. No recibirás sello.';
  }catch(error){if(key===revision){
-    if(error.message==='order_changed'){conflict=true;el('gdiscard').hidden=false;el('review').disabled=true;el('gmsg').textContent='Otro móvil cambió este pedido. Carga la versión actual.'}
+    if(action==='cancel'){
+      el('cancel-result').textContent='No se pudo confirmar la cancelación. Revisa el estado actualizado antes de volver a intentarlo.';
+      setTimeout(()=>syncOrder(),100);
+    }else if(error.message==='order_changed'){conflict=true;el('gdiscard').hidden=false;el('review').disabled=true;el('gmsg').textContent='Otro móvil cambió este pedido. Carga la versión actual.'}
     else el('gmsg').textContent='No se ha podido sincronizar. Revisa el grupo antes de confirmar.';
     if(action==='save')el('gmsg').scrollIntoView()
   }}
@@ -289,6 +306,17 @@ async function checkPending(){
 }
 el('invitation').onclick=()=>{location.hash='grupo';location.reload()};
 setInterval(checkPending,8000);
+el('gcancel').onclick=async()=>{
+ if(!shared?.owner||shared.closed)return;
+ const rev=shared.revision;
+ if(!confirm('¿Cancelar el pedido conjunto para los tres? Se borrarán los platos y las autorizaciones pendientes. Los sellos se conservarán.'))return;
+ el('gcancel').disabled=true;
+ try{
+   for(let i=0;busy&&i<40;i++)await new Promise(r=>setTimeout(r,100));
+   if(busy||shared?.revision!==rev){el('cancel-result').textContent='El estado ha cambiado. Revisa el pedido y vuelve a intentarlo.';return}
+   await syncOrder('cancel',rev);
+ }finally{el('gcancel').disabled=false}
+};
 el('gjoin').onclick=()=>syncOrder('join');
 el('grename').onclick=()=>{const name=prompt('Nombre del grupo',shared.title);if(name?.trim())syncOrder('rename',name.trim().slice(0,60))};
 el('gclose').onclick=()=>{if(!dirty&&confirm('Asumes el pago completo de '+moneyTotal()+'. Los platos quedarán bloqueados. Solo recibirán sello quienes autoricen antes de la entrega. ¿Cerrar pedido?'))syncOrder('close')};
@@ -370,8 +398,8 @@ el('update').onclick=refreshStamps;
 function hide(){
  el('share-info').textContent='';
  orderPhone=cardNumber='';
- clearCode();el('consent').hidden=el('pickup').hidden=el('invitation').hidden=true;busy=false;shared=null;el('grows').replaceChildren();el('responsible').textContent='';el('personal').textContent='';el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
- for(const id of ['gjoin','gadmin','gsummary','greset','gchoose','gdiscard'])el(id).hidden=true;
+ clearCode();el('consent').hidden=el('pickup').hidden=el('invitation').hidden=true;busy=false;shared=null;el('cancel-result').textContent='';el('grows').replaceChildren();el('responsible').textContent='';el('personal').textContent='';el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
+ for(const id of ['gcancel','gjoin','gadmin','gsummary','greset','gchoose','gdiscard'])el(id).hidden=true;
  stampRequest++;clearStamps();el('categories').replaceChildren();summaryNode=null;revision++;box.hidden=true;status.hidden=false;
  status.textContent='Comprobando acceso…';
  document.querySelectorAll('.venue,.phone').forEach(node=>node.textContent='');
