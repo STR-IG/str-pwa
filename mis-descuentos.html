@@ -24,7 +24,7 @@
 .place b{font-size:26px;color:#b50513}
 #back-list{margin:12px 0}
 #individual-form label{display:block;font-weight:650;margin-top:12px}
-#individual-form select,#notes{display:block;width:100%;min-width:0;background:#f6f5f3;color:#202020;border:1px solid #d2ccc8;font:16px system-ui;padding:10px;border-radius:10px;margin:6px 0}
+#individual-form select,#address,#notes{display:block;width:100%;min-width:0;background:#f6f5f3;color:#202020;border:1px solid #d2ccc8;font:16px system-ui;padding:10px;border-radius:10px;margin:6px 0}
 #individual-form small{display:block;font-weight:400}
 #whatsapp{display:block;text-align:center;border-radius:12px;text-decoration:none;cursor:pointer}#whatsapp[aria-disabled=true]{opacity:.55}#share-order{width:100%;margin-top:8px}#whatsapp{width:100%;background:#11683d;color:white;margin-top:12px;padding:15px}
 #order-note{margin-top:10px}
@@ -34,7 +34,7 @@
 </style><div style="padding:16px;text-align:center"><a href="app.html#area-privada">‹ Área privada</a><p id="access">Comprobando acceso…</p></div><div id="private" hidden><main><header><b>STR</b><small>Prueba · Sin cobros reales</small></header><button id="invitation" class="primary" hidden>Invitación o pedido pendiente · Revisar ›</button>
 <div id="directory"><h1>Mis descuentos</h1><div id="categories"></div></div>
 <div id="detail" hidden><button id="back-list">‹ Mis descuentos</button>
-<article><div><em>Restaurante</em><h1 class="venue"></h1><p>Menú de mediodía<br>De lunes a viernes</p></div><img id="hero" alt=""></article>
+<article><div><em>Restaurante</em><h1 class="venue"></h1><p>Horarios según la modalidad y el menú</p></div><img id="hero" alt=""></article>
 <aside id="loyalty">
  <div class="row"><h2>Tarjeta de fidelización</h2><span class="tag">PRUEBA</span></div>
  <div class="row"><small class="venue"></small><small id="member"></small></div>
@@ -91,7 +91,10 @@
 <p><small>Las descripciones son parciales porque las capturas cortan algunos ingredientes. Consulta los ingredientes y alérgenos con el restaurante antes de pedir.</small></p><p id="rules"><small>Simulación de fidelización · Mínimo de 12 € por persona. Un sello por afiliado y pedido. Con 10 sellos, un menú gratis. Condiciones pendientes de confirmar.</small></p></div></main>
 <footer><b id="total"></b><button onclick="review()" id="review">Revisar pedido →</button></footer>
 <dialog id="receipt"><div class="row"><h2>Resumen de prueba</h2><button onclick="receipt.close()">Volver</button></div><pre id="details"></pre><form id="individual-form" hidden>
-<label>Día y hora de entrega<select id="pickup-time" required><option value="">Consultando horarios…</option></select></label>
+<label>Modalidad de pedido<select id="service" required></select></label>
+<label id="address-label" hidden>Dirección de entrega<input id="address" maxlength="160" autocomplete="off" disabled></label>
+<label>Día<select id="service-date" required></select></label>
+<label>Hora<select id="pickup-time" required></select></label>
 <small id="slot-info" role="status"></small>
 <label>Observaciones (opcional)<textarea id="notes" rows="2" maxlength="300" placeholder="Ej. Sin salsa de soja"></textarea></label>
 <small id="order-note" role="status"></small>
@@ -157,15 +160,18 @@ el('receipt').showModal()
 }
 let activeDraft='';
 const draftFields=new Map();
-let wantedSlot='',slotVersion=0;
+let wantedSlot='',wantedMode='',wantedDay='',slotVersion=0,available={};
 function selectDraft(id){
  if(activeDraft!==id){
-  if(activeDraft)draftFields.set(activeDraft,[wantedSlot,el('notes').value]);
-  [wantedSlot,el('notes').value]=draftFields.get(id)||['',''];
+  if(activeDraft)draftFields.set(activeDraft,[wantedSlot,el('notes').value,wantedMode,wantedDay,el('address').value]);
+  [wantedSlot,el('notes').value,wantedMode,wantedDay,el('address').value]=draftFields.get(id)||['','','','',''];
   activeDraft=id;
  }
  el('new-order').hidden=true;
- el('pickup-time').replaceChildren(new Option('Consultando horarios…',''));
+ available={};
+ for(const id of ['service','service-date','pickup-time'])el(id).replaceChildren(new Option('Consultando horarios…',''));
+ el('slot-info').textContent='';
+ el('address-label').hidden=true;el('address').disabled=true;
  window.refreshSlots()
 }
 el('pickup-time').onchange=()=>{wantedSlot=el('pickup-time').value};
@@ -180,7 +186,7 @@ function showDraft(){
  const a=individual[0],amount=sum(a);
  const lines=a.map((n,i)=>n?n+' × '+dishes[i]+' · '+euro(n*prices[i]):'').filter(Boolean);
  el('details').textContent=['PRUEBA · Pedido individual '+draftId,document.querySelector('h1.venue').textContent,
-  'Carné '+(cardNumber||'pendiente'),'',...lines,'Total: '+euro(amount),'Pago en el establecimiento'].join('\n');
+  'Carné '+(cardNumber||'pendiente'),'',...lines,'Total: '+euro(amount),'Pago al restaurante'].join('\n');
  configureSend(amount,/^\d{4}$/.test(cardNumber))
 }
 function configureSend(amount,verified){
@@ -196,9 +202,11 @@ function updateOrderLink(){
  link.removeAttribute('href');
  link.setAttribute('aria-disabled','true');
  el('share-info').textContent='';
- if(el('share-order').disabled||(m!==1&&!(canSendGroup()&&activeDraft===groupRef()))||document.hidden||!el('pickup-time').value)return '';
+ if(el('share-order').disabled||(m!==1&&!(canSendGroup()&&activeDraft===groupRef()))||document.hidden||!el('pickup-time').value||!available[wantedMode]?.[wantedDay]?.includes(el('pickup-time').value)||(wantedMode==='home'&&!el('address').value.trim()))return '';
 
- const text=el('details').textContent+'\nEntrega: '+el('pickup-time').selectedOptions[0].textContent+'\nObservaciones: '+(el('notes').value.trim()||'Sin observaciones');
+ const text=el('details').textContent+'\nModalidad: '+el('service').selectedOptions[0].textContent+
+ (wantedMode==='home'?'\nDirección: '+el('address').value.trim():'')+
+ '\nFecha y hora: '+el('service-date').selectedOptions[0].textContent+' · '+el('pickup-time').value+' h'+'\nObservaciones: '+(el('notes').value.trim()||'Sin observaciones');
  el('new-order').hidden=m!==1;
  link.href='https://wa.me/34'+orderPhone+'?text='+encodeURIComponent(text);
  link.setAttribute('aria-disabled','false');
@@ -229,7 +237,7 @@ el('share-order').onclick=async()=>{
 el('receipt').addEventListener('close',()=>{slotVersion++;el('whatsapp').removeAttribute('href')});
 
 function resetIndividual(){
- draftFields.clear();activeDraft=wantedSlot='';individual=[empty()];draftId='';el('individual-form').reset();el('new-order').hidden=true;
+ draftFields.clear();activeDraft=wantedSlot=wantedMode=wantedDay='';el('address').value='';individual=[empty()];draftId='';el('individual-form').reset();el('new-order').hidden=true;
 }
 el('new-order').onclick=()=>{
  if(!confirm('¿Vaciar la selección y empezar un pedido con otro número?'))return;
@@ -245,29 +253,66 @@ const supabase = createClient(supabaseUrl, publishableKey, { auth: { detectSessi
 const box=el('private'),status=el('access');
 let revision=0,stampRequest=0,selected=null,summaryNode;
 let direct=location.hash==='#grupo',lastUser=null;
-window.refreshSlots=async()=>{
- const token=++slotVersion,select=el('pickup-time'),info=el('slot-info');
- try{
-  const {data,error}=await supabase.rpc('dubi_slots');
-  if(token!==slotVersion)return;
-  if(error||!Array.isArray(data))throw Error();
-  const options=data.map(({date,time})=>{
-   const label=new Date(date+'T12:00:00Z').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Madrid'});
-   return new Option(label+' · '+time+' h',date+'T'+time)
-  });
-  const missing=wantedSlot&&!options.some(x=>x.value===wantedSlot);
-  if(missing)wantedSlot='';
-  const values=options.map(x=>x.value).join(',');
-  if(select.dataset.values!==values||select.options.length!==options.length+1||select.value!==wantedSlot||!options.length){
-   select.replaceChildren(new Option(options.length?'Selecciona una hora':'Sin horas disponibles',''),...options);
-   select.dataset.values=values;select.value=wantedSlot;
-   info.textContent=missing?'Esa hora ya no está disponible. Elige otra.':options.length?'Horario peninsular · Próximos 8 días.':'El restaurante no tiene horas disponibles en los próximos 8 días.';
-   updateOrderLink()
+const serviceNames={grifols:'Entrega en Grifols',pickup:'Recogida en el restaurante',table:'Comer en el restaurante',home:'Entrega a domicilio'};
+const fmtDate=date=>new Date(date+'T12:00:00Z').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Madrid'});
+function makeChoices({modes,hours,week,now}){
+ const choices={},used=dishes.map((_,i)=>i).filter(i=>m===1?individual[0][i]:shared.members.some(x=>x.items?.[i]));
+ const first=new Date(now.slice(0,10)+'T12:00:00Z');
+ const covers=(ranges,t)=>ranges.some(([a,b])=>a<=t&&t<=b);
+ for(let n=0;n<8;n++){
+  const date=new Date(first.getTime()+86400000*n),key=date.toISOString().slice(0,10),d=(date.getUTCDay()+6)%7;
+  const offers=used.map(i=>hours['dish'+i+'_'+d]??hours['lunch'+d]);
+  for(const [a,b] of hours['open'+d]){
+   const minute=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+   for(let j=minute(a);j<=minute(b);j++){
+    const t=String(Math.floor(j/60)).padStart(2,'0')+':'+String(j%60).padStart(2,'0');
+    if(key+'T'+t<=now||!offers.every(r=>covers(r,t)))continue;
+    for(const id of Object.keys(serviceNames)){
+     if(!modes[id])continue;
+     if(id==='grifols'?!week[d][t]:hours[id+d]&&!covers(hours[id+d],t))continue;
+     choices[id]??={};choices[id][key]??=[];choices[id][key].push(t)
+    }
+   }
   }
+ }
+ return choices
+}
+function drawChoices(){
+ const modes=Object.keys(serviceNames).filter(id=>available[id]),previous=wantedSlot;
+ if(!available[wantedMode])wantedMode=modes.length===1?modes[0]:'';
+ const days=Object.keys(available[wantedMode]||{});
+ if(!days.includes(wantedDay))wantedDay='';
+ const times=available[wantedMode]?.[wantedDay]||[];
+ if(!times.includes(wantedSlot))wantedSlot='';
+ function fill(id,title,values,selected,label){
+  const field=el(id);
+  field.replaceChildren(new Option(title,''),...values.map(v=>new Option(label(v),v)));
+  field.value=selected
+ }
+ fill('service',modes.length?'Elige modalidad':'Sin servicio',modes,wantedMode,v=>serviceNames[v]);
+ fill('service-date','Elige día',days,wantedDay,fmtDate);
+ fill('pickup-time','Elige hora',times,wantedSlot,v=>v+' h');
+ el('address-label').hidden=el('address').disabled=wantedMode!=='home';
+ el('address').required=wantedMode==='home';
+ el('slot-info').textContent=!modes.length?'No hay horarios comunes para estos platos en los próximos 8 días. Consulta al restaurante.':
+ previous&&!wantedSlot?'La hora elegida ya no está disponible. Elige otra.':'Horario peninsular · Próximos 8 días. Confirma la disponibilidad con el restaurante.';
+ updateOrderLink()
+}
+el('service').onchange=()=>{wantedMode=el('service').value;wantedDay=wantedSlot='';drawChoices()};
+el('service-date').onchange=()=>{wantedDay=el('service-date').value;wantedSlot='';drawChoices()};
+window.refreshSlots=async()=>{
+ const token=++slotVersion;
+ try{
+  const {data,error}=await supabase.rpc('dubi_service');
+  if(token!==slotVersion)return;
+  if(error||!data)throw Error();
+  const next=makeChoices(data);
+  if(JSON.stringify(next)===JSON.stringify(available)&&Object.keys(next).length)return;
+  available=next;drawChoices()
  }catch{
   if(token!==slotVersion)return;
-  select.replaceChildren(new Option('Horario no disponible',''));delete select.dataset.values;
-  info.textContent='No se pudo consultar el horario. Se volverá a intentar automáticamente.';updateOrderLink()
+  available={};drawChoices();
+  el('slot-info').textContent='No se pudo consultar el horario. Se volverá a intentar automáticamente.'
  }
 };
 setInterval(()=>{if(!document.hidden&&el('receipt').open&&!el('individual-form').hidden)window.refreshSlots()},15000);
@@ -503,7 +548,7 @@ el('sendgroup').onclick=()=>{
   'Menú '+(index+1)+' · '+euro(x.amount),dishText(x)
  ]);
  el('details').textContent=['PRUEBA · Pedido conjunto '+ref,document.querySelector('h1.venue').textContent,
-  '',...lines,'Total: '+moneyTotal(),'Pago único en el establecimiento'].join('\n');
+  '',...lines,'Total: '+moneyTotal(),'Pago único al restaurante'].join('\n');
  el('individual-form').hidden=false;
  el('copy').hidden=el('group-notice').hidden=true;
  configureSend(shared.members.reduce((total,x)=>total+x.amount,0),shared.members.every(x=>x.amount>=1200));

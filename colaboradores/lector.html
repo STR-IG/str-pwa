@@ -27,6 +27,12 @@ main,section{box-shadow:0 6px 26px #19151c09;border:1px solid #eae8e8}
 #hours .slot button.active{background:#e2f6ec;color:#08613e}
 #hours .slot b{flex:1}
 #hours p{font-size:14px;color:#555}
+#hours input[type=checkbox]{width:21px;height:21px;margin:0;accent-color:#b00011}
+#hours #methods label{display:flex;align-items:center;gap:12px;padding:8px 0}
+#hours .pair{display:flex;gap:10px}
+#hours .pair label{flex:1;min-width:0}
+#hours #inherit{background:#eee;color:#333}
+#hours #timeinfo{color:#8f0011}
 [hidden]{display:none!important}
 </style><header><img src="icon-192.png" width="56" height="56" alt="">STR Colaboradores</header>
 <p id="status">Comprobando acceso…</p>
@@ -35,10 +41,19 @@ main,section{box-shadow:0 6px 26px #19151c09;border:1px solid #eae8e8}
 <div hidden id="actions"><button id="stamp">Confirmar pedido de 12 € o más y sellar</button><button id="redeem">Canjear 10 sellos por un menú</button><p>Una operación por escaneo. Dispones de 60 segundos.</p></div>
 <button id="dubi-scan">Escanear carné</button></section>
 <section id="hours" hidden><details id="week">
-<summary>Horarios de entrega</summary>
-<p>Se repiten cada semana en horario peninsular. Los cambios se guardan al instante. Pulsa «Disponible» para pausar una hora o «Pausada» para reactivarla.</p>
+<summary>Modalidades y horarios</summary>
+<h3>Modalidades de pedido</h3>
+<div id="methods"></div>
+<h3>Horario semanal</h3>
+<p>Horario peninsular. Los cambios se guardan al instante y se repiten cada semana.</p>
+<label>Configurar<select id="scope"><option value="open">Apertura del restaurante</option><option value="grifols">Entrega en Grifols</option><option value="pickup">Recogida en el restaurante</option><option value="table">Comer en el restaurante</option><option value="home">Entrega a domicilio</option><option value="lunch">Oferta · Menú de mediodía</option></select></label>
 <label>Día de la semana<select id="weekday"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select></label>
+<p id="guide"></p>
 <div id="slots"></div>
+<form id="rangeform">
+<div class="pair"><label>Desde<input id="start" type="time" required></label><label>Hasta<input id="end" type="time" required></label></div>
+<button>Añadir franja</button></form>
+<button id="inherit">Usar horario general</button>
 <form id="addtime"><label>Nueva hora<input type="time" required id="newtime"></label>
 <button>Añadir hora</button></form>
 <p id="timeinfo" role="status"></p><button id="retry" hidden>Actualizar horario</button>
@@ -62,7 +77,41 @@ let ticket,timeout,version=0;
 let isGroup=false;
 let timetable=null;
 const day=el('weekday'),info=el('timeinfo');
+const methods={grifols:'Entrega en Grifols',pickup:'Recogida en el restaurante',table:'Comer en el restaurante',home:'Entrega a domicilio'},scope=el('scope');
+for(const [id,title] of Object.entries(methods)){
+ const label=document.createElement('label'),check=document.createElement('input');
+ check.type='checkbox';check.id='method-'+id;
+ check.onchange=()=>hours('mode',id,check.checked);
+ label.append(check,title);el('methods').append(label)
+}
 function drawTimes(){
+ const key=scope.value,d=day.selectedIndex,rule=key+d;
+ for(const id of Object.keys(methods))el('method-'+id).checked=timetable.modes[id];
+ const grifols=key==='grifols',dish=key.startsWith('dish'),base=dish?'lunch':'open';
+ const inherit=!['open','lunch','grifols'].includes(key);
+ el('addtime').hidden=!grifols;el('rangeform').hidden=grifols;
+ el('inherit').hidden=!inherit||!(rule in timetable.hours);
+ el('inherit').textContent=dish?'Volver al menú de mediodía':'Volver al horario de apertura';
+ const slots=el('slots');slots.replaceChildren();
+ const opening=timetable.hours['open'+d].map(x=>x.join('–')).join(', ')||'Cerrado';
+ el('guide').textContent=(key==='open'?'Añade una franja por turno. Sin franjas, el día queda cerrado.':
+ 'Apertura: '+opening+'. '+(grifols?'Horas exactas. Pulsa «Disponible» para pausar o «Pausada» para activar.':
+ key==='lunch'?'Se aplica a todos los platos sin horario propio.':
+ (rule in timetable.hours?'Horario propio. ':'Hereda el horario de '+(dish?'mediodía':'apertura')+'. ')+
+ 'La primera franja que añadas sustituye al horario heredado.'))+
+ (key!=='open'?' Solo se ofrecen horas dentro de la apertura.':'')+
+ (methods[key]&&!timetable.modes[key]?' Modalidad desactivada.':'');
+ if(!grifols){
+  const ranges=timetable.hours[rule]??timetable.hours[base+d];
+  if(!ranges.length)slots.textContent='Sin servicio este día';
+  ranges.forEach(([a,b],i)=>{
+   const row=document.createElement('div'),label=document.createElement('b'),remove=document.createElement('button');
+   row.className='slot';label.textContent=a+' – '+b;remove.textContent='Eliminar';
+   remove.onclick=()=>{if(confirm('¿Quitar esta franja solo de '+scope.selectedOptions[0].textContent+' los '+day.value.toLowerCase()+'?'))hours('day',rule,ranges.filter((_,j)=>i!==j))};
+   row.append(label,remove);slots.append(row)
+  });
+  return
+ }
  const entries=Object.entries(timetable.week[day.selectedIndex]).sort(([a],[b])=>a.localeCompare(b));
  el('slots').textContent=entries.length?'':'Cerrado · Añade una hora para abrir este día.';
  for(const [time,enabled] of entries){
@@ -77,17 +126,34 @@ function drawTimes(){
   row.append(label,toggle,remove);el('slots').append(row)
  }
 }
-async function hours(action='read',time=null){
+el('rangeform').onsubmit=e=>{
+ e.preventDefault();
+ const key=scope.value+day.selectedIndex,from=el('start').value,to=el('end').value,ranges=timetable.hours[key]||[];
+ if(from>to){info.textContent='El final debe ser posterior al inicio. Divide los turnos de noche en dos días.';return}
+ if(ranges.some(([a,b])=>from<=b&&to>=a)){info.textContent='Ya hay una franja que coincide con esas horas.';return}
+ hours('day',key,[...ranges,[from,to]].sort())
+};
+el('inherit').onclick=()=>hours('day',scope.value+day.selectedIndex,null);
+async function hours(action='read',time=null,value=null){
  const key=version;
  info.textContent=action==='read'?'Consultando…':'Guardando…';
  el('retry').hidden=true;
  const lock=value=>el('week').querySelectorAll('button,input,select').forEach(x=>x.disabled=value);
  lock(true);
  try{
-  const {data,error}=await supabase.rpc('dubi_hours',{p_action:action,p_time:time,p_day:day.selectedIndex,p_revision:timetable?.revision??null});
+  const args={p_action:action,p_revision:timetable?.revision??null};
+  let result;
+  if(['enable','disable','remove'].includes(action)){
+   const saved=await supabase.rpc('dubi_hours',{...args,p_time:time,p_day:day.selectedIndex});
+   if(saved.error)throw saved.error;
+   result=await supabase.rpc('dubi_service')
+  }else result=await supabase.rpc('dubi_service',{...args,p_key:time,p_value:value});
+  const {data,error}=result;
   if(key!==version)return;
   if(error||!data)throw error;
+  if(scope.options.length===6)data.names.forEach((name,i)=>scope.add(new Option('Oferta · '+name,'dish'+i+'_')));
   timetable=data;drawTimes();
+  if(action==='day')el('rangeform').reset();
   info.textContent=action==='read'?'':'Horario guardado.';
   if(action==='enable')el('newtime').value=''
  }catch{
@@ -96,7 +162,7 @@ async function hours(action='read',time=null){
  }finally{if(key===version){lock(!timetable);el('retry').disabled=false}}
 }
 el('retry').onclick=()=>hours();
-day.onchange=()=>{info.textContent='';drawTimes()};
+scope.onchange=day.onchange=()=>{info.textContent='';el('rangeform').reset();el('addtime').reset();drawTimes()};
 el('addtime').onsubmit=e=>{
  e.preventDefault();
  const time=el('newtime').value;
