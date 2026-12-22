@@ -79,7 +79,7 @@
       <p id="partner-info" role="status"></p>
       <form class="panel" id="partner-form" hidden>
         <h2 id="partner-title"></h2>
-        <p id="partner-note" class="privacy-note">Configuración interna. Guardar no publica ofertas ni da acceso al establecimiento.</p>
+        <p id="partner-note" class="privacy-note">Revisa la visibilidad antes de guardar.</p>
         <fieldset><legend>Datos del negocio</legend>
         <label>Nombre comercial *<input name="name" required maxlength="120"></label>
         <label>Categoría *<input name="category" list="partner-types" required maxlength="60" placeholder="Ej. Restauración"></label>
@@ -95,8 +95,8 @@
         </fieldset>
         <fieldset id="partner-state"><legend>Estado y visibilidad</legend>
         <label>Estado del acuerdo<select name="status"><option>Borrador</option><option>En pruebas</option><option>Activo</option><option>Suspendido</option><option>Inactivo</option><option>Baja</option></select></label>
-        <label>Visibilidad prevista<select name="visibility"><option>Interna</option><option>Privada</option><option>Pública</option><option>Ambas</option></select></label>
-        <small>Preferencia para la futura publicación. Las fichas siguen siendo internas.</small></fieldset>
+        <label>Visibilidad<select name="visibility"><option>Interna</option><option>Privada</option><option>Pública</option><option>Ambas</option></select></label>
+        <small>Activo + Privada o Ambas muestra la oferta en Mis descuentos durante su vigencia. La publicación pública todavía no está habilitada.</small></fieldset>
         <fieldset><legend>Oferta para afiliados</legend>
         <label>Tipo de oferta<select name="promo_type"><option>Carné</option><option>Porcentaje</option><option>Importe fijo</option><option>Precio especial</option><option>Fidelización</option><option>Otra</option></select></label>
         <label>Descripción<textarea name="offer" maxlength="1000" rows="3"></textarea></label>
@@ -463,7 +463,7 @@
     let stopDubi=()=>{};
     document.getElementById('open-partners').onclick=async()=>{
       try{
-        const {openPartners}=await import('./str-partners.mjs?v=profiles1');
+        const {openPartners}=await import('./str-partners.mjs?v=profiles2');
         show('partners');
         openPartners(supabase);
       }catch{alert('No se pudo cargar el módulo de establecimientos.')}

@@ -23,6 +23,19 @@
 .place small{display:block;color:#a60011;margin-top:6px;font-size:14px}
 .place b{font-size:26px;color:#b50513}
 #back-list{margin:12px 0}
+#offer-search{width:100%;padding:14px 16px;font:inherit;font-size:16px;border:1px solid #d5cfca;border-radius:14px;background:white}
+#offer-count{margin:12px 0;color:#605950}
+#directory summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#directory summary:before{content:'›';color:#b00016;font-size:23px}
+#directory details[open] summary:before{transform:rotate(90deg)}
+#directory summary small{margin:0 0 0 auto}
+#directory .deal{padding:20px;border-top:1px solid #eee;overflow-wrap:anywhere}
+.deal .brand{display:flex;align-items:center;gap:14px}
+.deal img{width:80px;height:60px;object-fit:contain}
+.deal h2{margin:0;font:750 21px/1.2 system-ui}
+.deal h3{margin:14px 0 8px;color:#ac0011;font:800 21px/1.3 system-ui}
+.deal p{white-space:pre-line;margin:8px 0}
+.deal a{display:inline-block;margin:10px 8px 0 0;padding:12px 16px;color:white;background:#ad0011;border-radius:12px;font-weight:700;text-decoration:none}
 #individual-form label{display:block;font-weight:650;margin-top:12px}
 #individual-form select,#address,#notes{display:block;width:100%;min-width:0;background:#f6f5f3;color:#202020;border:1px solid #d2ccc8;font:16px system-ui;padding:10px;border-radius:10px;margin:6px 0}
 #individual-form small{display:block;font-weight:400}
@@ -31,8 +44,8 @@
 #receipt h2{margin:0;font-size:19px}
 #details{white-space:pre-wrap;margin:10px 0}
 #new-order{margin-top:8px;width:100%}
-</style><div style="padding:16px;text-align:center"><a href="app.html#area-privada">‹ Área privada</a><p id="access">Comprobando acceso…</p></div><div id="private" hidden><main><header><b>STR</b><small>Prueba · Sin cobros reales</small></header><button id="invitation" class="primary" hidden>Invitación o pedido pendiente · Revisar ›</button>
-<div id="directory"><h1>Mis descuentos</h1><div id="categories"></div></div>
+</style><div style="padding:16px;text-align:center"><a href="app.html#area-privada">‹ Área privada</a><p id="access">Comprobando acceso…</p></div><div id="private" hidden><main><header><b>STR</b><small id="catalog-label">Ofertas para afiliados</small></header><button id="invitation" class="primary" hidden>Invitación o pedido pendiente · Revisar ›</button>
+<div id="directory"><h1>Mis descuentos</h1><input type="search" id="offer-search" placeholder="Buscar categoría, negocio u oferta" aria-label="Buscar descuentos"><p id="offer-count" role="status"></p><div id="categories"></div></div>
 <div id="detail" hidden><button id="back-list">‹ Mis descuentos</button>
 <article><div><em>Restaurante</em><h1 class="venue"></h1><p>Horarios según la modalidad y el menú</p></div><img id="hero" alt=""></article>
 <aside id="loyalty">
@@ -561,30 +574,55 @@ el('gsummary').onclick=()=>{
 };
 setInterval(()=>{if(m===2&&!el('detail').hidden)syncOrder()},4000);
 function switchView(detail){
+ el('catalog-label').textContent=detail?'Prueba · Sin cobros reales':'Ofertas para afiliados';
  el('detail').hidden=!detail;el('directory').hidden=detail;
  document.querySelector('footer').hidden=!detail||!m;
 }
 el('back-list').onclick=()=>{selected=null;switchView(false);window.scrollTo(0,0)};
+function offerCard(item){
+ const card=document.createElement('div'),brand=document.createElement('div');
+ card.className='deal';brand.className='brand';card.append(brand);
+ function text(parent,tag,value){
+  const node=document.createElement(tag);node.textContent=value;parent.append(node);return node
+ }
+ if(item.logo_webp){const img=new Image();img.src=item.logo_webp;img.alt='';brand.append(img)}
+ text(brand,'h2',item.name);
+ text(card,'h3',item.offer);
+ if(item.conditions)text(card,'p',item.conditions);
+ if(item.valid_until)text(card,'p','Hasta el '+item.valid_until.split('-').reverse().join('/'));
+ if(item.address)text(card,'p',item.address);
+ if(item.website&&/^https?:\/\//.test(item.website)){
+  const link=text(card,'a',item.website.includes('/tarifas/')?'Consultar tarifas ↗':'Visitar web ↗');
+  link.href=item.website;link.target='_blank';link.rel='noopener noreferrer'
+ }
+ if(item.phone)text(card,'a','Llamar · '+item.phone).href='tel:'+item.phone.replace(/[^+0-9]/g,'');
+ return card
+}
+const normalized=value=>value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function directory(rows,data){
+ const search=el('offer-search'),query=normalized(search.value);
+ search.oninput=()=>directory(rows,data);
  const groups=new Map();
  for(const row of rows){
-   const key=row.category.trim();
+   if(!normalized([row.category,row.name,row.offer,row.conditions,row.address].join(' ')).includes(query))continue;
+   const key=Array.from(groups.keys()).find(k=>normalized(k)===normalized(row.category))||row.category.trim();
    if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(row);
  }
  const root=el('categories');root.replaceChildren();summaryNode=null;
- if(!groups.size)root.textContent='Todavía no hay establecimientos disponibles.';
+ el('offer-count').textContent=groups.size?groups.size===1?'1 categoría disponible':groups.size+' categorías disponibles':'No hay coincidencias.';
  for(const [category,items] of groups){
    const group=document.createElement('details'),head=document.createElement('summary'),count=document.createElement('small');
    head.textContent=category;count.textContent=items.length===1?'1 establecimiento':items.length+' establecimientos';
-   head.append(count);group.append(head);group.open=category==='Restauración'||groups.size===1;
+   head.append(count);group.append(head);group.open=!!query||groups.size<=3;
    for(const item of items){
+     if(item.offer){group.append(offerCard(item));continue}
      const place=document.createElement('button'),title=document.createElement('span'),sub=document.createElement('small');
      place.className='place';title.textContent=item.name;title.append(sub);
      if(data&&item.partner===data.partner){
        const img=new Image();img.src=data.photos[2];img.alt='';
        const arrow=document.createElement('b');arrow.textContent='›';
-       place.append(img,title,arrow);summaryNode=sub;sub.textContent='Consultar tarjeta y carta';
+       place.append(img,title,arrow);summaryNode=sub;sub.textContent='Prueba privada · Consultar tarjeta y carta';
        place.onclick=()=>{selected=item.partner;switchView(true);window.scrollTo(0,0);refreshStamps()};
      }else{
        sub.textContent='Ficha en preparación';place.disabled=true;place.append(title);
@@ -634,7 +672,7 @@ function hide(){
  orderPhone=cardNumber='';
  clearCode();el('consent').hidden=el('pickup').hidden=el('invitation').hidden=true;busy=false;shared=null;el('cancel-result').textContent='';el('grows').replaceChildren();el('responsible').textContent='';el('personal').textContent='';el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
  for(const id of ['gcancel','gjoin','gadmin','sendgroup','gsummary','greset','gchoose','gdiscard'])el(id).hidden=true;
- stampRequest++;clearStamps();el('categories').replaceChildren();summaryNode=null;revision++;box.hidden=true;status.hidden=false;
+ stampRequest++;clearStamps();el('categories').replaceChildren();el('offer-search').oninput=null;summaryNode=null;revision++;box.hidden=true;status.hidden=false;
  status.textContent='Comprobando acceso…';
  document.querySelectorAll('.venue,.phone').forEach(node=>node.textContent='');
  document.querySelectorAll('#private a').forEach(node=>node.removeAttribute('href'));
@@ -646,10 +684,11 @@ async function load(){
  if(document.hidden)return;
  const key=revision;
  try{
-  const [{data,error},listing]=await Promise.all([supabase.rpc('my_str_menu_preview'),supabase.rpc('my_str_partner_directory')]);
+  const [{data,error},listing,offers]=await Promise.all([supabase.rpc('my_str_menu_preview'),supabase.rpc('my_str_partner_directory'),supabase.rpc('str_member_offers')]);
   if(key!==revision)return;
-  if(error||listing.error)throw Error();
-  if(listing.data?.length)directory(listing.data,data);
+  if(error||listing.error||offers.error)throw Error();
+  const rows=[...offers.data,...listing.data].sort((a,b)=>a.category.localeCompare(b.category,'es'));
+  if(rows.length)directory(rows,data);
   else{status.textContent='No hay descuentos disponibles para esta cuenta.';return}
   if(!data){box.hidden=false;status.hidden=true;return}
   document.querySelectorAll('.venue').forEach(node=>node.textContent=data.restaurant);
@@ -663,7 +702,7 @@ async function load(){
   el('hero').src=photos[2];draw();switchView(selected===data.partner);box.hidden=false;status.hidden=true;
   el('show-card').href='mi-carne.html';refreshStamps();checkPending();
   if(m===2&&!el('detail').hidden){syncOrder();el('mode').scrollIntoView()}
- }catch{if(key===revision)status.textContent='No se pudo cargar la carta. Vuelve a entrar desde el área privada.'}
+ }catch{if(key===revision)status.textContent='No se pudieron cargar los descuentos. Vuelve a entrar desde el área privada.'}
 }
 supabase.auth.onAuthStateChange((event,session)=>{
  const nextId=session?.user?.id||'';
