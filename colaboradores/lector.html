@@ -38,15 +38,15 @@ main,section{box-shadow:0 6px 26px #19151c09;border:1px solid #eae8e8}
 <p id="status">Comprobando acceso…</p>
 <section hidden id="reader"><small>SOLO PRUEBAS · SIN VALOR REAL</small><h1>Restaurante Asturianu Dubi</h1>
 <video id="dubi-video" playsinline muted hidden></video><p id="dubi-info" role="status">Muestra el QR del otro móvil.</p><strong id="dubi-number"></strong>
-<div hidden id="actions"><button id="stamp">Confirmar pedido de 12 € o más y sellar</button><button id="redeem">Canjear 10 sellos por un menú</button><p>Una operación por escaneo. Dispones de 60 segundos.</p></div>
-<button id="dubi-scan">Escanear carné</button></section>
+<div hidden id="actions"><button id="stamp">Confirmar consumo de 12 € o más y sellar</button><button id="redeem">Canjear 10 sellos por un menú</button><p>Una operación por escaneo. Dispones de 60 segundos.</p></div>
+<p>Para consumo en el local, escanea el carné al cobrar. No hace falta un pedido en la app.</p><button id="dubi-scan">Escanear carné</button></section>
 <section id="hours" hidden><details id="week">
 <summary>Modalidades y horarios</summary>
 <h3>Modalidades de pedido</h3>
 <div id="methods"></div>
 <h3>Horario semanal</h3>
 <p>Horario peninsular. Los cambios se guardan al instante y se repiten cada semana.</p>
-<label>Configurar<select id="scope"><option value="open">Apertura del restaurante</option><option value="grifols">Entrega en Grifols</option><option value="pickup">Recogida en el restaurante</option><option value="table">Comer en el restaurante</option><option value="home">Entrega a domicilio</option><option value="lunch">Oferta · Menú de mediodía</option></select></label>
+<label>Configurar<select id="scope"><option value="open">Apertura del restaurante</option><option value="grifols">Entrega en Grifols</option><option value="pickup">Recogida en el restaurante</option><option value="home">Entrega a domicilio</option><option value="lunch">Oferta · Menú de mediodía</option></select></label>
 <label>Día de la semana<select id="weekday"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select></label>
 <p id="guide"></p>
 <div id="slots"></div>
@@ -77,7 +77,7 @@ let ticket,timeout,version=0;
 let isGroup=false;
 let timetable=null;
 const day=el('weekday'),info=el('timeinfo');
-const methods={grifols:'Entrega en Grifols',pickup:'Recogida en el restaurante',table:'Comer en el restaurante',home:'Entrega a domicilio'},scope=el('scope');
+const methods={grifols:'Entrega en Grifols',pickup:'Recogida en el restaurante',home:'Entrega a domicilio'},scope=el('scope');
 for(const [id,title] of Object.entries(methods)){
  const label=document.createElement('label'),check=document.createElement('input');
  check.type='checkbox';check.id='method-'+id;
@@ -151,7 +151,7 @@ async function hours(action='read',time=null,value=null){
   const {data,error}=result;
   if(key!==version)return;
   if(error||!data)throw error;
-  if(scope.options.length===6)data.names.forEach((name,i)=>scope.add(new Option('Oferta · '+name,'dish'+i+'_')));
+  if(!scope.querySelector('option[value^=dish]'))data.names.forEach((name,i)=>scope.add(new Option('Oferta · '+name,'dish'+i+'_')));
   timetable=data;drawTimes();
   if(action==='day')el('rangeform').reset();
   info.textContent=action==='read'?'':'Horario guardado.';
@@ -171,7 +171,7 @@ el('addtime').onsubmit=e=>{
 };
 function select(t,group=false){
   isGroup=group;
-  el('stamp').textContent=group?'Confirmar pago y entrega del grupo':'Confirmar pedido de 12 € o más y sellar';
+  el('stamp').textContent=group?'Confirmar pago y entrega del grupo':'Confirmar consumo de 12 € o más y sellar';
   el('redeem').hidden=group;
   clearTimeout(timeout);ticket=t;el('actions').hidden=!t;
   if(t)timeout=setTimeout(()=>{select(null);el('dubi-info').textContent='Tiempo agotado. Escanea un nuevo QR.'},60000);

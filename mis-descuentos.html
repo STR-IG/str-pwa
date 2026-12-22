@@ -40,7 +40,7 @@
  <div class="row"><small class="venue"></small><small id="member"></small></div>
  <div id="stamps" aria-hidden="true"></div>
  <div role="status"><p id="balance"></p><p id="reward"></p></div>
- <div class="row"><a id="show-card" target="_blank" rel="noopener" href="mi-carne.html">Mostrar mi QR</a><button type="button" id="update">↻ Actualizar</button></div>
+ <p><b>¿Comes en el local?</b> Muestra tu carné al pagar. A partir de 12 € puedes recibir un sello sin hacer un pedido en la app.</p><div class="row"><a id="show-card" target="_blank" rel="noopener" href="mi-carne.html">Mostrar mi QR</a><button type="button" id="update">↻ Actualizar</button></div>
 </aside>
 <aside id="contact" class="row"><div><b>Pedidos · <span class="venue"></span></b><br><small>Atención telefónica</small></div><a href=""><span class="phone"></span></a></aside>
 <nav id="mode"><button onclick="mode(0)">Ver carta</button><button onclick="mode(1)">Individual</button><button onclick="mode(2)">Pedido conjunto</button></nav>
@@ -253,7 +253,7 @@ const supabase = createClient(supabaseUrl, publishableKey, { auth: { detectSessi
 const box=el('private'),status=el('access');
 let revision=0,stampRequest=0,selected=null,summaryNode;
 let direct=location.hash==='#grupo',lastUser=null;
-const serviceNames={grifols:'Entrega en Grifols',pickup:'Recogida en el restaurante',table:'Comer en el restaurante',home:'Entrega a domicilio'};
+const serviceNames={grifols:'Entrega en Grifols',pickup:'Recogida en el restaurante',home:'Entrega a domicilio'};
 const fmtDate=date=>new Date(date+'T12:00:00Z').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Madrid'});
 function makeChoices({modes,hours,week,now}){
  const choices={},used=dishes.map((_,i)=>i).filter(i=>m===1?individual[0][i]:shared.members.some(x=>x.items?.[i]));
