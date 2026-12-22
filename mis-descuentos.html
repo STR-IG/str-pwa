@@ -35,8 +35,17 @@
  <div class="row"><a id="show-card" target="_blank" rel="noopener" href="mi-carne.html">Mostrar mi QR</a><button type="button" id="update">↻ Actualizar</button></div>
 </aside>
 <aside id="contact" class="row"><div><b>Pedidos · <span class="venue"></span></b><br><small>Atención telefónica</small></div><a href=""><span class="phone"></span></a></aside>
-<nav id="mode"><button onclick="mode(0)">Ver carta</button><button onclick="mode(1)">Individual</button><button onclick="mode(2)">Crear grupo</button></nav>
-<div id="group" hidden><aside><label>Nombre del grupo<input id="team" placeholder="Ej. Grupo Fraccionamiento" maxlength="60"></label><label>Persona que paga<select id="payer"></select></label><p>Elige a quién añadirle platos. En esta demo todos usan la misma pantalla.</p><div id="members" class="chips"></div><button id="add" onclick="addMember()">+ Añadir compañero</button></aside></div>
+<nav id="mode"><button onclick="mode(0)">Ver carta</button><button onclick="mode(1)">Individual</button><button onclick="mode(2)">Pedido conjunto</button></nav>
+<div id="group" hidden><aside>
+<h2 id="gtitle">Pedido conjunto</h2>
+<p id="ginfo" role="status"></p><div id="grows"></div>
+<p id="gmsg" role="status"></p>
+<button id="gjoin" class="primary" hidden>Unirme al grupo</button>
+<div id="gadmin" hidden><label>Pago único a cargo de<select id="payer"></select></label>
+<button id="grename">Cambiar nombre</button> <button id="gclose" class="primary">Cerrar pedido</button></div>
+<button id="gsummary" hidden>Ver resumen</button> <button id="greset" hidden>Nueva prueba</button>
+<p><small>Solo los tres participantes ven los números de carné, platos e importes. Sin cobros ni envíos al restaurante.</small></p>
+</aside></div>
 <div class="row"><h2>Menú de mediodía</h2><small id="count"></small></div><div class="chips" id="filters"></div><div id="grid"></div>
 <p><small>Las descripciones son parciales porque las capturas cortan algunos ingredientes. Consulta los ingredientes y alérgenos con el restaurante antes de pedir.</small></p><p id="rules"><small>Simulación de fidelización · Mínimo de 12 € por persona. Un sello por afiliado y pedido. Con 10 sellos, un menú gratis. Condiciones pendientes de confirmar.</small></p></div></main>
 <footer><b id="total"></b><button onclick="review()" id="review">Revisar pedido →</button></footer>
@@ -44,32 +53,36 @@
 </div><script>
 let photos,dishes,desc,prices;const euro=n=>(n/100).toFixed(2).replace('.',',')+' €',el=id=>document.getElementById(id);
 const empty=()=>Array(10).fill(0),sum=a=>a.reduce((t,n,i)=>t+n*prices[i],0),label=i=>i?'Persona '+(i+1):'Yo';
-let m=0,filter=0,who=0,individual=[empty()],collective=[empty(),empty()];
+let m=0,filter=0,who=0,individual=[empty()],collective=[empty()],shared=null,dirty=false,busy=false;
 const people=()=>m===2?collective:individual;
-
-function mode(i){m=i;who=0;draw()}
-function addMember(){who=collective.push(empty())-1;draw()}
-function change(i,n){const a=people()[who];a[i]=Math.max(0,a[i]+n);draw()}
+const selfRow=()=>shared?.members.find(x=>x.card===shared.mine);
+function mode(i){m=i;draw();if(m===2)window.syncOrder()}
+function change(i,n){
+ if(m===2&&(!selfRow()||shared.closed||busy))return;
+ const a=people()[0];a[i]=Math.min(99,Math.max(0,a[i]+n));if(m===2){dirty=true;el('gclose').disabled=true;el('gmsg').textContent='Cambios sin confirmar';}draw()
+}
 function draw(){
 const a=people()[who],amount=people().reduce((s,p)=>s+sum(p),0);
 [...el('mode').children].forEach((b,i)=>b.className=i===m?'on':'');
 el('group').hidden=m!==2;el('rules').hidden=!m;
-if(m===2){
-const payer=el('payer'),prev=payer.selectedIndex;
-payer.replaceChildren(...collective.map((_,i)=>new Option(label(i),i)));payer.selectedIndex=Math.max(0,prev);
-el('members').innerHTML=collective.map((p,i)=>'<button class="'+(who===i?'on':'')+'" onclick="who='+i+';draw()">'+label(i)+' · '+euro(sum(p))+'</button>').join('');
-}
 el('filters').innerHTML=['Todos','Sushi','Pokes','Menús A–E'].map((s,i)=>'<button class="'+(filter===i?'on':'')+'" onclick="filter='+i+';draw()">'+s+'</button>').join('');
 let ids=dishes.map((_,i)=>i).filter(i=>!filter||filter===(i<2?1:i<5?2:3));
 el('count').textContent=ids.length+' opciones';
-el('grid').innerHTML=ids.map(i=>'<section><img src="'+photos[i]+'" alt=""><div><h3>'+dishes[i]+'</h3><small>'+desc[i]+'…</small><div class="row"><b>'+euro(prices[i])+'</b>'+(m?'<div class="qty"><button aria-label="Quitar '+dishes[i]+'" onclick="change('+i+',-1)" '+(!a[i]?'disabled':'')+'>−</button>'+a[i]+'<button class="on" aria-label="Añadir '+dishes[i]+'" onclick="change('+i+',1)">+</button></div>':'')+'</div></div></section>').join('');
+el('grid').innerHTML=ids.map(i=>'<section><img src="'+photos[i]+'" alt=""><div><h3>'+dishes[i]+'</h3><small>'+desc[i]+'…</small><div class="row"><b>'+euro(prices[i])+'</b>'+((m===1||m===2&&selfRow()&&!shared.closed)?'<div class="qty"><button aria-label="Quitar '+dishes[i]+'" onclick="change('+i+',-1)" '+(!a[i]?'disabled':'')+'>−</button>'+a[i]+'<button class="on" aria-label="Añadir '+dishes[i]+'" onclick="change('+i+',1)">+</button></div>':'')+'</div></div></section>').join('');
 document.querySelector('footer').hidden=!m;
 el('total').textContent='Total · '+euro(amount);
-el('review').disabled=!amount
+el('review').textContent=m===2?(dirty?'Confirmar mis platos':'Mis platos confirmados'):'Revisar pedido →';
+el('review').disabled=m===2?(!dirty||amount<1200):!amount;
+if(m===2){
+ document.querySelector('footer').hidden=!selfRow()||shared.closed||el('detail').hidden;
+ el('total').textContent='Mi parte · '+euro(amount);
+ if(!selfRow())el('review').disabled=true;
+ if(!dirty&&!amount)el('review').textContent='Elige tus platos';
+}
 }
 function review(){
-if(m===2&&!el('team').value.trim()){el('team').focus();el('team').reportValidity();return}
-let p=people(),text=el('hero').parentNode.querySelector('h1').textContent+'\nMenú de mediodía\n'+(m===2?el('team').value.trim()+'\nPago único · '+label(el('payer').selectedIndex):'Pedido individual');
+if(m===2){window.syncOrder('confirm');return}
+let p=people(),text=el('hero').parentNode.querySelector('h1').textContent+'\nMenú de mediodía\n'+'Pedido individual';
 p.forEach((a,i)=>{text+='\n\n'+label(i)+' · '+euro(sum(a))+'\n'+a.map((n,j)=>n?n+' × '+dishes[j]:'').filter(Boolean).join('\n')});
 text+='\n\nTotal · '+euro(p.reduce((s,a)=>s+sum(a),0));
 const valid=p.every(a=>sum(a)>=1200);
@@ -77,7 +90,7 @@ el('details').textContent=text+(valid?'':'\n\nFaltan platos. Mínimo de 12 € p
 el('copy').disabled=!valid;el('copy').textContent='Copiar pedido';el('receipt').showModal()
 }
 async function copyOrder(){try{await navigator.clipboard.writeText(el('details').textContent);el('copy').textContent='Copiado'}catch{const r=document.createRange();r.selectNodeContents(el('details'));getSelection().removeAllRanges();getSelection().addRange(r);el('copy').textContent='Texto seleccionado · Copia manualmente'}}
-el('team').required=true;
+
 </script><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const supabaseUrl = 'https://icneigdnuntzugisexaz.supabase.co';
@@ -85,6 +98,56 @@ const publishableKey = 'sb_publishable_apKjcPClIBTHS2wwN6qPsA_6Vm4tk9m';
 const supabase = createClient(supabaseUrl, publishableKey, { auth: { detectSessionInUrl:false, persistSession:true, autoRefreshToken:true } });
 const box=el('private'),status=el('access');
 let revision=0,stampRequest=0,selected=null,summaryNode;
+let direct=location.hash==='#grupo',lastUser=null;
+const moneyTotal=()=>euro(shared.members.reduce((a,b)=>a+b.amount,0));
+const dishText=x=>x.items?x.items.map((q,i)=>q?q+' × '+dishes[i]:'').filter(Boolean).join(', '):'Sin confirmar';
+function renderGroup(){
+ const s=shared,joined=selfRow(),ready=s.members.filter(x=>x.items).length;
+ el('gtitle').textContent=s.title+' · '+moneyTotal();
+ el('ginfo').textContent=s.closed?'Pedido cerrado · Simulación':ready+' de '+s.size+' confirmados · Mínimo 12 € por persona';
+ el('grows').replaceChildren();
+ for(const x of s.members){
+   const row=document.createElement('p');
+   row.textContent=x.card+(x.card===s.mine?' (yo)':'')+(x.payer?' · Paga':'')+' · '+euro(x.amount)+' — '+dishText(x);
+   el('grows').append(row)
+ }
+ el('gjoin').hidden=!!joined||s.closed;
+ el('gadmin').hidden=!s.owner||s.closed||!joined;
+ el('gsummary').hidden=!joined;
+ el('greset').hidden=!s.owner||!s.closed;
+ el('gclose').disabled=ready!==s.size||dirty;
+ el('payer').replaceChildren(...s.members.map(x=>new Option(x.card,x.card,x.payer,x.payer)));
+ if(!dirty||s.closed||!joined){collective=[joined?.items?.slice()||empty()];dirty=false}
+ draw()
+}
+window.syncOrder=async function(action='read',value=null){
+ if(document.hidden||box.hidden||m!==2)return;
+ if(busy){if(action!=='read')el('gmsg').textContent='Espera un instante y vuelve a pulsar.';return}
+ busy=true;
+ const key=revision;
+ try{
+  const {data,error}=await supabase.rpc('dubi_group',{p_action:action,p_items:action==='confirm'?collective[0]:null,p_value:value,p_revision:shared?.revision??null});
+  if(key!==revision)return;
+  if(error||!data)throw Error();
+  if(action==='confirm'||action==='reset'||lastUser!==data.mine)dirty=false;
+  lastUser=data.mine;
+  const changed=shared?.revision!==data.revision;
+  shared=data;
+  if(changed||action!=='read')renderGroup();
+  if(action!=='read'||changed)el('gmsg').textContent=data.closed?'':action==='confirm'?'Tus platos están confirmados.':selfRow()?.items?'Tu parte está confirmada.':selfRow()?'Elige tus platos abajo y confirma tu parte.':'Únete para elegir tus platos.';
+ }catch{if(key===revision)el('gmsg').textContent='No se ha podido sincronizar. Revisa el grupo antes de confirmar.'}
+ finally{if(key===revision)busy=false}
+};
+el('gjoin').onclick=()=>syncOrder('join');
+el('payer').onchange=e=>syncOrder('payer',e.target.value);
+el('grename').onclick=()=>{const name=prompt('Nombre del grupo',shared.title);if(name?.trim())syncOrder('rename',name.trim().slice(0,60))};
+el('gclose').onclick=()=>{if(!dirty&&confirm('¿Cerrar el pedido por '+moneyTotal()+'? Se bloquearán los cambios.'))syncOrder('close')};
+el('greset').onclick=()=>{if(confirm('¿Borrar este resumen y empezar otra prueba para los tres?'))syncOrder('reset')};
+el('gsummary').onclick=()=>{
+ el('details').textContent=[shared.title,...shared.members.map(x=>x.card+' · '+dishText(x)+' · '+euro(x.amount)),'Total '+moneyTotal(),'Pago único · '+(shared.members.find(x=>x.payer)?.card||'pendiente')].join('\n');
+ el('copy').disabled=false;el('copy').textContent='Copiar pedido';el('receipt').showModal()
+};
+setInterval(()=>{if(m===2&&!el('detail').hidden)syncOrder()},4000);
 function switchView(detail){
  el('detail').hidden=!detail;el('directory').hidden=detail;
  document.querySelector('footer').hidden=!detail||!m;
@@ -152,6 +215,8 @@ async function refreshStamps(){
 }
 el('update').onclick=refreshStamps;
 function hide(){
+ busy=false;shared=null;el('grows').replaceChildren();el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
+ for(const id of ['gjoin','gadmin','gsummary','greset'])el(id).hidden=true;
  stampRequest++;clearStamps();el('categories').replaceChildren();summaryNode=null;revision++;box.hidden=true;status.hidden=false;
  status.textContent='Comprobando acceso…';
  document.querySelectorAll('.venue,.phone').forEach(node=>node.textContent='');
@@ -176,8 +241,10 @@ async function load(){
     span.textContent=data.phone.match(/.{1,3}/g).join(' ');
     span.closest('a').href='tel:'+data.phone;
   });
+  if(direct){selected=data.partner;m=2;direct=false}
   el('hero').src=photos[2];draw();switchView(selected===data.partner);box.hidden=false;status.hidden=true;
   el('show-card').href='mi-carne.html';refreshStamps();
+  if(m===2&&!el('detail').hidden){syncOrder();el('mode').scrollIntoView()}
  }catch{if(key===revision)status.textContent='No se pudo cargar la carta. Vuelve a entrar desde el área privada.'}
 }
 supabase.auth.onAuthStateChange(event=>{
