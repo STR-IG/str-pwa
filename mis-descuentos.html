@@ -26,7 +26,7 @@
 #individual-form label{display:block;font-weight:650;margin-top:12px}
 #individual-form input,#notes{display:block;width:100%;min-width:0;background:#f6f5f3;color:#202020;border:1px solid #d2ccc8;font:16px system-ui;padding:10px;border-radius:10px;margin:6px 0}
 #individual-form small{display:block;font-weight:400}
-#whatsapp{width:100%;background:#11683d;color:white;margin-top:12px;padding:15px}
+#whatsapp{display:block;text-align:center;border-radius:12px;text-decoration:none;cursor:pointer}#whatsapp[aria-disabled=true]{opacity:.55}#share-order{width:100%;margin-top:8px}#whatsapp{width:100%;background:#11683d;color:white;margin-top:12px;padding:15px}
 #order-note{margin-top:10px}
 #receipt h2{margin:0;font-size:19px}
 #details{white-space:pre-wrap;margin:10px 0}
@@ -68,7 +68,9 @@
 <label>Hora de recogida<input id="pickup-time" type="time" required></label>
 <label>Observaciones (opcional)<textarea id="notes" rows="2" maxlength="300" placeholder="Ej. Sin salsa de soja"></textarea></label>
 <small id="order-note" role="status"></small>
-<button type="submit" id="whatsapp">Enviar pedido por WhatsApp</button>
+<a id="whatsapp" target="_blank" rel="noopener noreferrer" tabindex="0">Abrir pedido en WhatsApp</a>
+<button type="button" id="share-order">Compartir pedido</button>
+<small id="share-info" role="status"></small>
 <button type="button" id="new-order" hidden>Empezar otro pedido</button>
 </form><p id="group-notice">Este resumen no genera un pedido, cobro ni sello real.</p><button class="primary" onclick="copyOrder()" id="copy">Copiar pedido</button><p><a href="">Llamar a <span class="venue"></span> · <span class="phone"></span></a></p></dialog>
 </div><script src="str-qr.js"></script><script>
@@ -130,18 +132,49 @@ function showDraft(){
  el('details').textContent=['PRUEBA · Pedido individual '+draftId,document.querySelector('h1.venue').textContent,
   'Carné '+(cardNumber||'pendiente'),'',...lines,'Total: '+euro(amount),'Pago en el establecimiento'].join('\n');
  const valid=/^\d{4}$/.test(cardNumber)&&/^[6-9]\d{8}$/.test(orderPhone);
- el('whatsapp').disabled=!valid||amount<1200;
+ el('share-order').textContent=navigator.share?'Compartir pedido':'Copiar pedido';
+ el('share-order').disabled=!valid||amount<1200;
+ updateOrderLink();
  el('order-note').textContent=!valid?'No se pudo verificar el carné o el teléfono. Cierra el resumen y actualiza la tarjeta.':amount<1200?'Pedido mínimo de 12 €.':
- 'WhatsApp abrirá el chat con '+orderPhone.match(/.{3}/g).join(' ')+'. Revisa el mensaje y pulsa enviar allí. El destinatario verá tu número de WhatsApp. No hay cobro ni sello automático.'
+ 'Destinatario de WhatsApp: '+orderPhone.match(/.{3}/g).join(' ')+'. Revisa el mensaje y pulsa enviar allí. El destinatario verá tu número de WhatsApp. No hay cobro ni sello automático.'
 }
-el('individual-form').onsubmit=e=>{
- e.preventDefault();
- showDraft();
- if(el('whatsapp').disabled||m!==1||document.hidden)return;
+function updateOrderLink(){
+ const link=el('whatsapp');
+ link.removeAttribute('href');
+ link.setAttribute('aria-disabled','true');
+ el('share-info').textContent='';
+ if(el('share-order').disabled||m!==1||document.hidden||!el('pickup-time').value)return '';
+
  const text=el('details').textContent+'\nRecogida: '+el('pickup-time').value+' h\nObservaciones: '+(el('notes').value.trim()||'Sin observaciones');
  el('new-order').hidden=false;
- window.open('https://wa.me/34'+orderPhone+'?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')
+ link.href='https://wa.me/34'+orderPhone+'?text='+encodeURIComponent(text);
+ link.setAttribute('aria-disabled','false');
+ return text
+}
+el('individual-form').oninput=updateOrderLink;
+el('individual-form').onchange=updateOrderLink;
+el('individual-form').onsubmit=e=>e.preventDefault();
+el('whatsapp').onclick=e=>{
+ if(!el('individual-form').reportValidity()||!el('whatsapp').hasAttribute('href')){e.preventDefault();return}
+ el('new-order').hidden=false
 };
+el('share-order').onclick=async()=>{
+ if(!el('individual-form').reportValidity())return;
+ const text=updateOrderLink();
+ if(!text)return;
+ el('new-order').hidden=false;
+ try{
+  if(navigator.share){await navigator.share({text});return}
+  await navigator.clipboard.writeText(text);
+  el('share-info').textContent='Pedido copiado. Pégalo en el chat del restaurante.'
+ }catch(err){
+  if(err.name==='AbortError')return;
+  el('share-info').textContent=text;
+  el('share-info').style.whiteSpace='pre-wrap'
+ }
+};
+el('receipt').addEventListener('close',()=>el('whatsapp').removeAttribute('href'));
+
 function resetIndividual(){
  individual=[empty()];draftId='';el('individual-form').reset();el('new-order').hidden=true;
 }
@@ -335,6 +368,7 @@ async function refreshStamps(){
 }
 el('update').onclick=refreshStamps;
 function hide(){
+ el('share-info').textContent='';
  orderPhone=cardNumber='';
  clearCode();el('consent').hidden=el('pickup').hidden=el('invitation').hidden=true;busy=false;shared=null;el('grows').replaceChildren();el('responsible').textContent='';el('personal').textContent='';el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
  for(const id of ['gjoin','gadmin','gsummary','greset','gchoose','gdiscard'])el(id).hidden=true;
