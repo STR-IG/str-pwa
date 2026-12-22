@@ -216,7 +216,10 @@
       <div class="section-header"><a href="actividad-informacion-sindical.html">Ver todas →</a></div>
     </div>
     <div class="area-block">
-      <h2 class="area-heading" id="area-privada">ÁREA PRIVADA</h2>
+      <div id="area-privada" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px">
+        <h2 class="area-heading" style="margin:0">ÁREA PRIVADA</h2>
+        <button type="button" id="private-logout" hidden style="background:white;color:#ab0010;border:1px solid currentColor;border-radius:12px;padding:10px 14px;min-height:44px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer">Cerrar sesión</button>
+      </div>
       <div class="area-grid">
         <template class="discount-preview"><a href="acceso-privado.html?next=mis-descuentos.html" class="quick-card menu-image-card"><img src="card-mis-descuentos.webp" alt="Mis descuentos · Área privada" width="1536" height="1024" loading="lazy"></a></template>
         <a href="acceso-privado.html?next=calendarios.html" class="quick-card menu-image-card" aria-label="Calendarios 2027, calendarios base y hoja de ruta, área privada"><img src="card-calendarios-base-2027-private.webp" alt="Calendarios 2027 · Calendarios base y hoja de ruta" loading="lazy"></a>
@@ -265,6 +268,23 @@ const card = document.getElementById('committee-signup-card');
 const supabaseUrl = 'https://icneigdnuntzugisexaz.supabase.co';
 const publishableKey = 'sb_publishable_apKjcPClIBTHS2wwN6qPsA_6Vm4tk9m';
 const supabase = createClient(supabaseUrl, publishableKey, { auth: { detectSessionInUrl:false, persistSession:true, autoRefreshToken:true } });
+const logout=document.getElementById('private-logout');
+logout.onclick=async()=>{
+ if(!confirm('¿Cerrar sesión en este navegador? Los demás dispositivos seguirán conectados.'))return;
+ logout.disabled=true;
+ logout.textContent='Cerrando…';
+ try{
+  const {error}=await supabase.auth.signOut({scope:'local'});
+  if(error)throw error;
+  sessionStorage.removeItem('strPendingEmailV2');
+  sessionStorage.removeItem('strAfterLogin');
+  location.replace('acceso-privado.html?next=app.html%23area-privada');
+ }catch{
+  logout.disabled=false;
+  logout.textContent='Cerrar sesión';
+  alert('No se pudo confirmar el cierre de sesión. Comprueba la conexión e inténtalo de nuevo.');
+ }
+};
 const passLink=document.createElement('a');
 passLink.href='mi-carne.html';
 passLink.className='quick-card menu-image-card';
@@ -299,7 +319,9 @@ async function refreshPass(){
   for(const [,link] of discountPreviews)link.remove();
   if(document.hidden)return;
   const {data:{session}}=await supabase.auth.getSession();
-  if(!session)return;
+  if(version!==passVersion)return;
+  logout.hidden=!session;
+  if(!session){card.classList.remove('show');return}
   const [{data,error},tester]=await Promise.all([supabase.rpc('my_str_discount_pilot'),supabase.rpc('is_dubi_tester')]);
   if(tester.data===true&&version===passVersion&&!document.hidden)
     document.querySelector('#area-privada + .area-grid')?.prepend(testReader);

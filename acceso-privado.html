@@ -62,6 +62,7 @@
     let pendingEmail='';
 
     const ALLOWED_DESTINATIONS=new Set([
+      'app.html#area-privada',
       'area-privada.html',
       'panel-administracion.html',
       'encuestas-admin.html',
@@ -125,7 +126,7 @@
     }
     function destination(){
       const saved=sessionStorage.getItem('strAfterLogin');
-      return ALLOWED_DESTINATIONS.has(saved) ? saved : 'area-privada.html';
+      return ALLOWED_DESTINATIONS.has(saved) ? saved : 'app.html#area-privada';
     }
     function goToPrivateDestination(){
       const target=destination();
