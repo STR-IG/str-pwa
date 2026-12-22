@@ -306,8 +306,8 @@ async function refreshPass(){
   if(!error&&data?.length===1&&version===passVersion&&!document.hidden)
     document.querySelector('#area-privada + .area-grid')?.prepend(passLink);
   if(error||data?.length!==1||version!==passVersion)return;
-  const admin=await supabase.rpc('can_manage_str_partners');
-  if(!admin.error&&admin.data===true&&version===passVersion&&!document.hidden)
+  const participant=await supabase.rpc('is_dubi_participant');
+  if(!participant.error&&participant.data===true&&version===passVersion&&!document.hidden)
     {
       for(const [slot,link] of discountPreviews)slot.after(link);
       checkInvite(version);
