@@ -1,13 +1,44 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mis descuentos · STR</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#21201f;background:#f7f5f1;font:15px/1.45 system-ui}main{max-width:920px;margin:auto;padding:16px 14px 130px}header,.row,nav,footer,.qty{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:15px}header b{font:bold italic 21px Arial;color:white;background:#cc0012;padding:6px 12px;border-radius:8px}small{color:#655f59}a{color:#aa0012;font-weight:700}article{position:relative;background:#141413;overflow:hidden;color:white;border-radius:22px;padding:24px 20px;isolation:isolate}article img{position:absolute;right:-5%;top:50%;transform:translateY(-50%) rotate(-12deg);width:43%;z-index:-1;mask-image:radial-gradient(ellipse,#000 58%,transparent 72%)}article div{width:69%}em{font:700 11px system-ui;letter-spacing:1.6px;text-transform:uppercase;color:#ff9486}h1{font:normal clamp(34px,6vw,57px)/1.02 Georgia;margin:8px 0 15px}h2{font-size:21px;margin:12px 0}article p{margin:0;font-size:14px}section,aside{background:white;border-radius:16px;border:1px solid #eae5dd;padding:14px}aside{margin:12px 0}button,input,select{font:600 14px system-ui;border:none;border-radius:11px;padding:11px;color:inherit;background:#edeae6}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button.on,footer,.primary{background:#bd0719;color:white}nav button{flex:1}nav{margin:8px 0 12px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chips button{font-size:13px;padding:9px 12px;border-radius:24px}.chips .on{background:#202020}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,302px),1fr));gap:10px}section{display:flex;align-items:center;gap:12px;padding:10px}section img{width:34%;border-radius:11px}section div:first-of-type{flex:1;min-width:0}h3{margin:0;font-size:17px}section small{display:block;font-size:12px;margin:3px 0 8px}section b{font-size:15px;white-space:nowrap}.qty button{padding:0;width:32px;height:34px;font-size:19px}.qty{gap:7px}footer{position:fixed;bottom:12px;width:min(92%,700px);left:50%;transform:translateX(-50%);border-radius:17px;padding:13px 15px;box-shadow:0 6px 24px #0002}footer button{background:white;color:#ae0011}dialog{border:none;border-radius:20px;padding:20px;width:min(94%,480px);max-height:88dvh}dialog::backdrop{background:#16131099}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 system-ui}input,select{max-width:100%;width:100%;margin:5px 0 10px}#contact{flex-wrap:wrap}#contact div{flex:1;min-width:155px}#contact a{white-space:nowrap}button:focus-visible{outline:3px solid orange}#mode button{font-size:13px;padding:10px 6px}[hidden]{display:none!important}
+
+#loyalty{padding:18px;border:1px solid #e6dcd5;background:white;margin:12px 0}
+#loyalty h2{margin:0;font-size:19px}
+#loyalty .tag{font-size:11px;background:#fff0df;color:#824100;padding:4px 9px;border-radius:20px;font-weight:700}
+#stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:15px auto;max-width:390px}
+#stamps span{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #ded4ce;background:#faf8f6;border-radius:50%;font-weight:700;color:#716965;font-size:14px}
+#stamps .earned{background:#bd0719;color:white;font-size:26px;border:3px solid white;box-shadow:0 0 0 2px #bd0719}
+#balance{margin:10px 0 2px;color:#aa0012;font-weight:800;font-size:18px}
+#reward{margin:0 0 14px}
+#loyalty a{background:#bd0719;color:white;text-decoration:none;padding:11px;border-radius:11px;font-size:14px}
+#loyalty .row{flex-wrap:wrap}
+
+#directory h1{font:800 30px system-ui;letter-spacing:-1px;margin:22px 0 16px}
+#directory details{margin-bottom:14px;background:white;border-radius:20px;overflow:hidden}
+#directory summary{padding:18px;font-weight:750;font-size:19px;cursor:pointer}
+#directory summary small{float:right;font-weight:500;font-size:13px;margin-top:5px}
+#directory .place{display:flex;align-items:center;text-align:left;width:100%;padding:14px;gap:14px;border-top:1px solid #eee;background:white;border-radius:0;font-size:17px}
+.place img{width:26%;max-width:118px;border-radius:14px}
+.place span{flex:1;overflow-wrap:anywhere}
+.place small{display:block;color:#a60011;margin-top:6px;font-size:14px}
+.place b{font-size:26px;color:#b50513}
+#back-list{margin:12px 0}
 </style><div style="padding:16px;text-align:center"><a href="app.html#area-privada">‹ Área privada</a><p id="access">Comprobando acceso…</p></div><div id="private" hidden><main><header><b>STR</b><small>Vista previa · Sin envío de pedidos</small></header>
+<div id="directory"><h1>Mis descuentos</h1><div id="categories"></div></div>
+<div id="detail" hidden><button id="back-list">‹ Mis descuentos</button>
 <article><div><em>Restaurante</em><h1 class="venue"></h1><p>Menú de mediodía<br>De lunes a viernes</p></div><img id="hero" alt=""></article>
+<aside id="loyalty">
+ <div class="row"><h2>Tarjeta de fidelización</h2><span class="tag">PRUEBA</span></div>
+ <div class="row"><small class="venue"></small><small id="member"></small></div>
+ <div id="stamps" aria-hidden="true"></div>
+ <div role="status"><p id="balance"></p><p id="reward"></p></div>
+ <div class="row"><a id="show-card" target="_blank" rel="noopener" href="mi-carne.html">Mostrar mi QR</a><button type="button" id="update">↻ Actualizar</button></div>
+</aside>
 <aside id="contact" class="row"><div><b>Pedidos · <span class="venue"></span></b><br><small>Atención telefónica</small></div><a href=""><span class="phone"></span></a></aside>
 <nav id="mode"><button onclick="mode(0)">Ver carta</button><button onclick="mode(1)">Individual</button><button onclick="mode(2)">Crear grupo</button></nav>
 <div id="group" hidden><aside><label>Nombre del grupo<input id="team" placeholder="Ej. Grupo Fraccionamiento" maxlength="60"></label><label>Persona que paga<select id="payer"></select></label><p>Elige a quién añadirle platos. En esta demo todos usan la misma pantalla.</p><div id="members" class="chips"></div><button id="add" onclick="addMember()">+ Añadir compañero</button></aside></div>
 <div class="row"><h2>Menú de mediodía</h2><small id="count"></small></div><div class="chips" id="filters"></div><div id="grid"></div>
-<p><small>Las descripciones son parciales porque las capturas cortan algunos ingredientes. Consulta los ingredientes y alérgenos con el restaurante antes de pedir.</small></p><p id="rules"><small>Simulación de fidelización · Mínimo de 12 € por persona. Un sello por afiliado y pedido. Con 10 sellos, un menú gratis. Condiciones pendientes de confirmar.</small></p></main>
+<p><small>Las descripciones son parciales porque las capturas cortan algunos ingredientes. Consulta los ingredientes y alérgenos con el restaurante antes de pedir.</small></p><p id="rules"><small>Simulación de fidelización · Mínimo de 12 € por persona. Un sello por afiliado y pedido. Con 10 sellos, un menú gratis. Condiciones pendientes de confirmar.</small></p></div></main>
 <footer><b id="total"></b><button onclick="review()" id="review">Revisar pedido →</button></footer>
 <dialog id="receipt"><div class="row"><h2>Resumen de prueba</h2><button onclick="receipt.close()">Volver</button></div><pre id="details"></pre><p>Este resumen no genera un pedido, cobro ni sello real.</p><button class="primary" onclick="copyOrder()" id="copy">Copiar pedido</button><p><a href="">Llamar a <span class="venue"></span> · <span class="phone"></span></a></p></dialog>
 </div><script>
@@ -53,9 +84,75 @@ const supabaseUrl = 'https://icneigdnuntzugisexaz.supabase.co';
 const publishableKey = 'sb_publishable_apKjcPClIBTHS2wwN6qPsA_6Vm4tk9m';
 const supabase = createClient(supabaseUrl, publishableKey, { auth: { detectSessionInUrl:false, persistSession:true, autoRefreshToken:true } });
 const box=el('private'),status=el('access');
-let revision=0;
+let revision=0,stampRequest=0,selected=null,summaryNode;
+function switchView(detail){
+ el('detail').hidden=!detail;el('directory').hidden=detail;
+ document.querySelector('footer').hidden=!detail||!m;
+}
+el('back-list').onclick=()=>{selected=null;switchView(false);window.scrollTo(0,0)};
+function directory(rows,data){
+ const groups=new Map();
+ for(const row of rows){
+   const key=row.category.trim();
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(row);
+ }
+ const root=el('categories');root.replaceChildren();summaryNode=null;
+ if(!groups.size)root.textContent='Todavía no hay establecimientos disponibles.';
+ for(const [category,items] of groups){
+   const group=document.createElement('details'),head=document.createElement('summary'),count=document.createElement('small');
+   head.textContent=category;count.textContent=items.length===1?'1 establecimiento':items.length+' establecimientos';
+   head.append(count);group.append(head);group.open=category==='Restauración'||groups.size===1;
+   for(const item of items){
+     const place=document.createElement('button'),title=document.createElement('span'),sub=document.createElement('small');
+     place.className='place';title.textContent=item.name;title.append(sub);
+     if(data&&item.partner===data.partner){
+       const img=new Image();img.src=data.photos[2];img.alt='';
+       const arrow=document.createElement('b');arrow.textContent='›';
+       place.append(img,title,arrow);summaryNode=sub;sub.textContent='Consultar tarjeta y carta';
+       place.onclick=()=>{selected=item.partner;switchView(true);window.scrollTo(0,0);refreshStamps()};
+     }else{
+       sub.textContent='Ficha en preparación';place.disabled=true;place.append(title);
+     }
+     group.append(place);
+   }
+   root.append(group);
+ }
+ switchView(Boolean(data&&summaryNode&&selected===data.partner));
+}
+function clearStamps(){
+ el('stamps').replaceChildren();
+ for(const k of ['member','balance','reward'])el(k).textContent='';
+}
+async function refreshStamps(){
+ if(document.hidden||box.hidden)return;
+ const key=++stampRequest;
+ el('update').disabled=true;
+ el('update').textContent='Consultando…';
+ try{
+  const {data,error}=await supabase.rpc('my_dubi_stamps');
+  if(key!==stampRequest)return;
+  if(error||!Number.isInteger(data?.stamps))throw Error();
+  const n=data.stamps,free=Math.floor(n/10),extra=n%10;
+  el('member').textContent='Carné '+data.number;
+  el('stamps').replaceChildren(...Array.from({length:10},(_,i)=>{
+   const dot=document.createElement('span');
+   if(i<n){dot.className='earned';dot.textContent='★'}
+   else dot.textContent=i===9?'🎁':i+1;
+   return dot;
+  }));
+  el('balance').textContent=free?(free===1?'1 menú gratis disponible':free+' menús gratis disponibles'):n+' de 10 sellos';
+  if(summaryNode)summaryNode.textContent=el('balance').textContent+' · Ver tarjeta';
+  el('reward').textContent=free?'Canje de prueba · '+n+' sellos acumulados. Cada menú consume 10 sellos.':(n===9?'Te falta 1 sello':'Te faltan '+(10-extra)+' sellos')+' para el menú gratis de prueba.';
+ }catch{
+  if(key===stampRequest){clearStamps();if(summaryNode)summaryNode.textContent='Consultar tarjeta';el('balance').textContent='No se pudo consultar el saldo. Pulsa Actualizar.'}
+ }finally{
+  if(key===stampRequest){el('update').disabled=false;el('update').textContent='↻ Actualizar'}
+ }
+}
+el('update').onclick=refreshStamps;
 function hide(){
- revision++;box.hidden=true;status.hidden=false;
+ stampRequest++;clearStamps();el('categories').replaceChildren();summaryNode=null;revision++;box.hidden=true;status.hidden=false;
  status.textContent='Comprobando acceso…';
  document.querySelectorAll('.venue,.phone').forEach(node=>node.textContent='');
  document.querySelectorAll('#private a').forEach(node=>node.removeAttribute('href'));
@@ -67,22 +164,25 @@ async function load(){
  if(document.hidden)return;
  const key=revision;
  try{
-  const {data,error}=await supabase.rpc('my_str_menu_preview');
+  const [{data,error},listing]=await Promise.all([supabase.rpc('my_str_menu_preview'),supabase.rpc('my_str_partner_directory')]);
   if(key!==revision)return;
-  if(error)throw error;
-  if(!data){status.textContent='No hay descuentos disponibles para esta cuenta.';return}
+  if(error||listing.error)throw Error();
+  if(listing.data?.length)directory(listing.data,data);
+  else{status.textContent='No hay descuentos disponibles para esta cuenta.';return}
+  if(!data){box.hidden=false;status.hidden=true;return}
   document.querySelectorAll('.venue').forEach(node=>node.textContent=data.restaurant);
   ({photos,dishes,desc,prices}=data);
   document.querySelectorAll('.phone').forEach(span=>{
     span.textContent=data.phone.match(/.{1,3}/g).join(' ');
     span.closest('a').href='tel:'+data.phone;
   });
-  el('hero').src=photos[2];draw();box.hidden=false;status.hidden=true;
+  el('hero').src=photos[2];draw();switchView(selected===data.partner);box.hidden=false;status.hidden=true;
+  el('show-card').href='mi-carne.html';refreshStamps();
  }catch{if(key===revision)status.textContent='No se pudo cargar la carta. Vuelve a entrar desde el área privada.'}
 }
 supabase.auth.onAuthStateChange(event=>{
  if(event==='SIGNED_OUT'){hide();location.replace('app.html#area-privada')}
- if(event==='INITIAL_SESSION')setTimeout(load,0);
+ if(event==='INITIAL_SESSION'||event==='SIGNED_IN')setTimeout(load,0);
 });
 window.addEventListener('pagehide',hide);
 window.addEventListener('pageshow',load);
