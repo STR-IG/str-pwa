@@ -31,7 +31,7 @@
 #receipt h2{margin:0;font-size:19px}
 #details{white-space:pre-wrap;margin:10px 0}
 #new-order{margin-top:8px;width:100%}
-</style><div style="padding:16px;text-align:center"><a href="app.html#area-privada">‹ Área privada</a><p id="access">Comprobando acceso…</p></div><div id="private" hidden><main><header><b>STR</b><small>Prueba · Sin cobros reales</small></header><button id="invitation" class="primary" hidden>Pedido pendiente · Revisar y autorizar mi parte ›</button>
+</style><div style="padding:16px;text-align:center"><a href="app.html#area-privada">‹ Área privada</a><p id="access">Comprobando acceso…</p></div><div id="private" hidden><main><header><b>STR</b><small>Prueba · Sin cobros reales</small></header><button id="invitation" class="primary" hidden>Invitación o pedido pendiente · Revisar ›</button>
 <div id="directory"><h1>Mis descuentos</h1><div id="categories"></div></div>
 <div id="detail" hidden><button id="back-list">‹ Mis descuentos</button>
 <article><div><em>Restaurante</em><h1 class="venue"></h1><p>Menú de mediodía<br>De lunes a viernes</p></div><img id="hero" alt=""></article>
@@ -47,16 +47,16 @@
 <div id="group" hidden><aside>
 <div id="roomlist">
 <h2>Crear grupo</h2>
-<p>Elige un nombre para que los demás encuentren el grupo. Tú pagarás el pedido completo.</p>
+<p>Ponle nombre y después escanea los carnés para invitar. Tú pagarás el pedido completo.</p>
 <form id="newroom">
 <label for="roomname"><b>Nombre del grupo</b></label>
 <input id="roomname" required maxlength="60" placeholder="Ej. Grupo Fraccionamiento" style="box-sizing:border-box;width:100%;margin:10px 0;padding:12px;border:1px solid #bbb;border-radius:10px;font-size:16px">
 <button class="primary" style="width:100%">Crear grupo</button>
 </form>
 <p id="roommsg" role="status"></p>
-<h3>Grupos disponibles</h3>
+<h3>Mis grupos e invitaciones</h3>
 <div id="rooms" style="display:grid;gap:8px;grid-template-columns:minmax(0,1fr)">Buscando grupos…</div>
-<p><small>Solo visible para las tres cuentas de prueba. Puedes reutilizar el grupo en próximos pedidos.</small></p>
+<p><small>Solo los invitados podrán unirse. Puedes reutilizar el grupo en próximos pedidos.</small></p>
 </div>
 <div id="roomdetail" hidden style="overflow-wrap:anywhere">
 <button id="backrooms">‹ Volver a grupos</button>
@@ -64,6 +64,14 @@
 <button id="gcancel" type="button" hidden style="background:white;color:#ab0010;border:1px solid #bf0717;width:100%">Cancelar pedido conjunto</button>
 <div id="cancel-result" role="status"></div>
 <p id="responsible"></p>
+<div id="scanbox" hidden>
+<button id="scanmember" class="primary">Añadir integrante · Escanear QR</button>
+<p><small>Pide que abra «Mi carné» en su móvil. Aparecerá en el grupo cuando acepte la invitación en su área privada.</small></p>
+<video id="membervideo" muted playsinline hidden style="width:100%;max-height:300px"></video>
+<button hidden id="stopmember">Cerrar cámara</button>
+<p id="scanstatus" role="status"></p><p id="waiting"></p>
+<button hidden id="withdraw">Retirar invitaciones pendientes</button>
+</div>
 <aside id="consent" hidden style="background:#fff2df" role="status">
 <b>¿Es correcto tu pedido?</b><p id="personal"></p><p>Solo tú puedes autorizar tu parte para recibir un sello de prueba. Si rechazas, tus platos siguen en el total del responsable sin generar sello.</p>
 <button id="accept" class="primary">Autorizar mi parte</button> <button id="reject">Rechazar</button></aside>
@@ -76,7 +84,7 @@
 <div id="gadmin" hidden>
 <button id="grename">Cambiar nombre</button> <button id="gclose" class="primary">Cerrar pedido</button></div>
 <button id="gsummary" hidden>Ver resumen</button> <button id="greset" hidden>Nueva prueba</button>
-<p><small>Solo los tres participantes ven los números de carné, platos e importes. Sin cobros ni envíos al restaurante.</small></p>
+<p><small>Solo los integrantes ven los números de carné, platos e importes. Sin cobros ni envíos al restaurante.</small></p>
 </div></aside></div>
 <div class="row"><h2>Menú de mediodía</h2><small id="count"></small></div><div class="chips" id="filters"></div><div id="grid"></div>
 <p><small>Las descripciones son parciales porque las capturas cortan algunos ingredientes. Consulta los ingredientes y alérgenos con el restaurante antes de pedir.</small></p><p id="rules"><small>Simulación de fidelización · Mínimo de 12 € por persona. Un sello por afiliado y pedido. Con 10 sellos, un menú gratis. Condiciones pendientes de confirmar.</small></p></div></main>
@@ -90,7 +98,7 @@
 <small id="share-info" role="status"></small>
 <button type="button" id="new-order" hidden>Empezar otro pedido</button>
 </form><p id="group-notice">Este resumen no genera un pedido, cobro ni sello real.</p><button class="primary" onclick="copyOrder()" id="copy">Copiar pedido</button><p><a href="">Llamar a <span class="venue"></span> · <span class="phone"></span></a></p></dialog>
-</div><script src="str-qr.js"></script><script>
+</div><script src="jsQR.js"></script><script src="str-qr.js"></script><script>
 let photos,dishes,desc,prices,orderPhone='',cardNumber='',draftId='',accountId='';const euro=n=>(n/100).toFixed(2).replace('.',',')+' €',el=id=>document.getElementById(id);
 const empty=()=>Array(10).fill(0),sum=a=>a.reduce((t,n,i)=>t+n*prices[i],0),label=i=>i?'Persona '+(i+1):'Yo';
 let m=0,filter=0,who=0,individual=[empty()],collective=[empty()],shared=null,dirty=false,busy=false;
@@ -103,7 +111,7 @@ function loadPart(){
  collective=[expected?.slice()||empty()];dirty=conflict=false;
  el('gdiscard').hidden=true
 }
-function mode(i){m=i;draw();if(m===2)window.syncOrder()}
+function mode(i){if(i!==2)window.stopScan?.();m=i;draw();if(m===2)window.syncOrder()}
 function change(i,n){
  if(m===2&&(!selfRow()||shared.closed||busy||conflict))return;
  const a=people()[0];a[i]=Math.min(99,Math.max(0,a[i]+n));if(m===2){dirty=true;el('gdiscard').hidden=false;el('gclose').disabled=true;el('gmsg').textContent='Cambios sin guardar';}draw()
@@ -248,13 +256,59 @@ function renderGroup(){
  el('gadmin').hidden=!s.owner||s.closed||!joined;
  el('gsummary').hidden=!joined;
  el('greset').hidden=!s.owner||!s.closed;
- el('gclose').disabled=ready!==s.size||dirty;
+ el('scanbox').hidden=!s.owner||s.closed;
+ if(s.closed)stopScan();
+ el('waiting').textContent=s.waiting?'Invitaciones pendientes: '+s.waiting:s.size===1?'Invita al menos a una persona para cerrar el pedido.':'';
+ el('withdraw').hidden=!s.waiting;
+ el('gclose').disabled=s.size<2||!!s.waiting||ready!==s.size||dirty;
  if(!dirty||s.closed||!joined)loadPart();else el('gdiscard').hidden=false;
  if(dirty&&JSON.stringify(expected)!==JSON.stringify(editRow()?.items||null))conflict=true;
  draw()
 }
 let room=null,roomCache='';
+let scanVersion=0;
+const video=el('membervideo');
+function stopScan(){
+ scanVersion++;
+ video.srcObject?.getTracks().forEach(t=>t.stop());
+ video.srcObject=null;video.hidden=el('stopmember').hidden=true;
+ el('scanmember').disabled=false
+}
+window.stopScan=stopScan;
+el('stopmember').onclick=stopScan;
+window.addEventListener('pagehide',stopScan);
+el('withdraw').onclick=()=>{if(confirm('¿Retirar todas las invitaciones aún sin aceptar?'))syncOrder('withdraw')};
+el('scanmember').onclick=async()=>{
+ stopScan();const version=scanVersion;
+ const status=el('scanstatus');status.textContent='';
+ el('scanmember').disabled=true;el('stopmember').hidden=false;
+ const fail=()=>{if(version===scanVersion){stopScan();status.textContent='No se pudo leer la cámara. Revisa los permisos y vuelve a intentarlo.'}};
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  if(version!==scanVersion){stream.getTracks().forEach(t=>t.stop());return}
+  video.srcObject=stream;video.hidden=false;await video.play();
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  function frame(){
+   if(version!==scanVersion)return;
+   try{
+    if(video.videoWidth&&!busy){
+     const w=canvas.width=Math.min(700,video.videoWidth),h=canvas.height=Math.round(w*video.videoHeight/video.videoWidth);
+     ctx.drawImage(video,0,0,w,h);
+     const qr=window.jsQR(ctx.getImageData(0,0,w,h).data,w,h);
+     if(qr){
+      stopScan();
+      if(!/^[a-f0-9-]{36}$/i.test(qr.data)){status.textContent='Escanea el QR de Mi carné.';return}
+      syncOrder('invite',qr.data);return
+     }
+    }
+    setTimeout(frame,170)
+   }catch{fail()}
+  }
+  frame()
+ }catch{fail()}
+};
 function resetRooms(){
+ stopScan();el('scanstatus').textContent='';
  room=null;roomCache='';shared=null;dirty=conflict=false;collective=[empty()];filter=0;clearCode();
  el('roomdetail').hidden=true;el('roomlist').hidden=false;
  el('rooms').textContent='Buscando grupos…';el('roommsg').textContent=el('roomname').value=el('cancel-result').textContent='';
@@ -275,6 +329,16 @@ function showRooms(rooms){
  roomCache=cache;
  el('rooms').textContent=rooms.length?'':'Todavía no hay grupos. Crea el primero arriba.';
  for(const r of rooms){
+  if(r.invited){
+   const card=document.createElement('aside'),title=document.createElement('p');
+   title.textContent='Invitación a '+r.title+'. Al aceptar, el grupo verá tu número de carné y tus pedidos. Cada sello requiere tu autorización.';
+   title.style.overflowWrap='anywhere';card.append(title);
+   for(const [action,label] of [['enter','Aceptar invitación'],['decline','Rechazar']]){
+    const b=document.createElement('button');b.textContent=label;b.className=action==='enter'?'primary':'';
+    b.onclick=()=>syncOrder(action,null,r.room);card.append(b)
+   }
+   el('rooms').append(card);continue
+  }
   const button=document.createElement('button');
   button.style.cssText='text-align:left;overflow-wrap:anywhere;white-space:normal;padding:14px';
   button.textContent=r.title+' · '+(r.pending?'Autoriza tu parte':r.closed?'Pedido cerrado':r.owner?'Mi grupo':'Ver grupo')+' ›';
@@ -293,6 +357,9 @@ window.syncOrder=async function(action='read',value=null,targetRoom=room){
   if(key!==revision)return;
   if(error||!data)throw error||Error();
   if(action==='list'){showRooms(data.rooms);return}
+  if(data.declined){el('roommsg').textContent='Invitación rechazada.';setTimeout(()=>syncOrder(),0);return}
+  if(action==='invite')el('scanstatus').textContent='Invitación enviada. Falta que la acepte en su móvil.';
+  if(action==='withdraw'||!data.waiting)el('scanstatus').textContent='';
   room=data.room;el('roomdetail').hidden=false;el('roomlist').hidden=true;
   if(action==='save'||action==='reset'||lastUser!==data.mine)dirty=false;
   if(action==='reset'||lastUser!==data.mine)editing=data.mine;
@@ -309,6 +376,7 @@ window.syncOrder=async function(action='read',value=null,targetRoom=room){
   if(action==='save')el('gtitle').scrollIntoView();
   if(action==='accept'||action==='reject')el('gmsg').textContent=action==='accept'?'Has autorizado tu parte.':'Has rechazado tu parte. No recibirás sello.';
  }catch(error){if(key===revision){
+    if(action==='invite'){el('scanstatus').textContent=error.message==='already_added'?'Ya pertenece al grupo o tiene una invitación.':'No se pudo invitar. Escanea un QR vigente de otra cuenta de prueba.';return}
     if(error.code==='23505'){el(room?'gmsg':'roommsg').textContent='Ese nombre ya está cogido. Elige otro o abre el grupo existente.';return}
     if(!room){el('roommsg').textContent='No se pudo consultar el grupo. Vuelve a intentarlo.';return}
     if(action==='cancel'){
@@ -360,7 +428,7 @@ setInterval(checkPending,8000);
 el('gcancel').onclick=async()=>{
  if(!shared?.owner||shared.closed)return;
  const rev=shared.revision;
- if(!confirm('¿Cancelar el pedido conjunto para los tres? Se borrarán los platos y las autorizaciones pendientes. Se conservarán el grupo y los sellos.'))return;
+ if(!confirm('¿Cancelar el pedido conjunto para el grupo? Se borrarán los platos y las autorizaciones pendientes. Se conservarán el grupo y los sellos.'))return;
  el('gcancel').disabled=true;
  try{
    for(let i=0;busy&&i<40;i++)await new Promise(r=>setTimeout(r,100));
@@ -371,7 +439,7 @@ el('gcancel').onclick=async()=>{
 el('gjoin').onclick=()=>syncOrder('join');
 el('grename').onclick=()=>{const name=prompt('Nombre del grupo',shared.title);if(name?.trim())syncOrder('rename',name.trim().slice(0,60))};
 el('gclose').onclick=()=>{if(!dirty&&confirm('Asumes el pago completo de '+moneyTotal()+'. Los platos quedarán bloqueados. Solo recibirán sello quienes autoricen antes de la entrega. ¿Cerrar pedido?'))syncOrder('close')};
-el('greset').onclick=()=>{if(confirm('¿Borrar este resumen y empezar otra prueba para los tres?'))syncOrder('reset')};
+el('greset').onclick=()=>{if(confirm('¿Borrar este resumen y empezar otra prueba para el grupo?'))syncOrder('reset')};
 el('gsummary').onclick=()=>{
  el('individual-form').hidden=true;el('copy').hidden=el('group-notice').hidden=false;
  el('details').textContent=[shared.title,...shared.members.map(x=>x.card+' · '+dishText(x)+' · '+euro(x.amount)),'Total '+moneyTotal(),'Pago único · '+(shared.creator)].join('\n');
