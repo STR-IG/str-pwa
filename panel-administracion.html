@@ -52,6 +52,13 @@
     .period-list{display:grid;gap:10px}.period-admin{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:15px;border:1px solid var(--line);border-radius:15px}.period-admin strong{display:block}.period-admin small{display:block;margin-top:5px;color:var(--grey);line-height:1.45}.period-admin a{display:inline-grid;place-items:center;min-height:42px;padding:0 15px;border-radius:999px;color:var(--white);background:var(--red);font-size:13px;font-weight:900;text-decoration:none}
     .denied{text-align:center}.denied h1{font-size:26px}.denied p{color:var(--grey);line-height:1.5}.denied a{display:inline-grid;place-items:center;min-height:50px;margin-top:10px;padding:0 22px;border-radius:999px;color:var(--white);background:var(--red);font-weight:800;text-decoration:none}
     @media(max-width:560px){main{width:min(100% - 24px,760px);padding-top:16px}.hero,.panel{padding:18px}.details{grid-template-columns:1fr}.module{align-items:flex-start}.period-admin{grid-template-columns:1fr}.period-admin a{width:100%}}
+  
+    #partners label{display:block;font-weight:700;margin-bottom:14px}
+    #partners :is(input,textarea,select){display:block;width:100%;margin-top:5px;border:1px solid #bbb;border-radius:10px;font:400 16px system-ui;background:white;color:#222;padding:11px}
+    #partners .partner-button{padding:13px;border:0;border-radius:12px;background:#bc0010;color:white;font-weight:800;cursor:pointer}
+    #partners .module{overflow-wrap:anywhere}
+    #partner-info{margin:14px 0}
+    #partners [hidden]{display:none}
   </style>
 </head>
 <body>
@@ -59,6 +66,28 @@
   <main>
     <p id="loading" class="loading">Comprobando acceso de Administrador…</p>
 
+    <section class="screen" id="partners" hidden>
+      <div class="screen-head"><button type="button" class="screen-back" data-back="home" aria-label="Volver al panel">‹</button><div><h1>Establecimientos colaboradores</h1><p>Fichas internas · Solo administración</p></div></div>
+      <button id="new-partner" class="partner-button" type="button">+ Dar de alta un establecimiento</button>
+      <p id="partner-info" role="status"></p>
+      <form class="panel" id="partner-form" hidden>
+        <h2 id="partner-title"></h2>
+        <p>Guardar la ficha no publica la oferta ni concede acceso al lector.</p>
+        <label>Nombre del establecimiento *<input name="name" required maxlength="120"></label>
+        <label>Categoría *<input name="category" list="partner-types" required maxlength="60" placeholder="Ej. Restauración"></label>
+        <datalist id="partner-types"><option>Restauración</option><option>Formación</option><option>Salud</option><option>Comercio</option><option>Ocio</option><option>Deporte</option></datalist>
+        <label>Dirección y localidad<input name="address" maxlength="200"></label>
+        <label>Teléfono<input name="phone" type="tel" maxlength="40"></label>
+        <label>Página web<input name="website" type="url" placeholder="https://" maxlength="300"></label>
+        <label>Oferta para afiliados<textarea name="offer" maxlength="1000" rows="3"></textarea></label>
+        <label>Condiciones de la oferta<textarea name="conditions" maxlength="1500" rows="4"></textarea></label>
+        <label>Estado de la ficha<select name="status"><option>Borrador</option><option>En pruebas</option><option>Inactivo</option></select></label>
+        <p role="alert" id="partner-error"></p>
+        <button class="partner-button" type="submit">Guardar ficha</button>
+        <button type="button" id="cancel-partner" class="partner-button" style="background:#555">Cancelar</button>
+      </form>
+      <div id="partner-list"></div>
+    </section>
     <section class="screen" id="dubi" hidden>
       <div class="screen-head"><button type="button" class="screen-back" data-back="home" aria-label="Volver al panel">‹</button><div><h1>Restaurante Asturianu Dubi</h1><p>Prueba privada · Sin sellos ni cobros</p></div></div>
       <div style="background:white;padding:22px;border-radius:20px;text-align:center">
@@ -75,6 +104,7 @@
         <button id="open-affiliates" class="module" type="button">
           <span><strong>Usuarios registrados</strong><span>Añadir correos y enviar el mensaje de acceso.</span></span><b aria-hidden="true">›</b>
         </button>
+        <button id="open-partners" class="module" type="button"><span><strong>Establecimientos colaboradores</strong><span>Dar de alta, editar y desactivar fichas</span></span><b>›</b></button>
         <button id="open-dubi" class="module" type="button"><span><strong>Restaurante Asturianu Dubi</strong><span>Prueba de lectura de carnés STR</span></span><b>›</b></button>
         <button id="open-card-stats" class="module" type="button"><span><strong>Accesos a tarjetas</strong><span>Recuentos diarios por tarjeta, sin identificar personas.</span></span><b aria-hidden="true">›</b></button>
         <button id="test-gemini" class="module" type="button">
@@ -178,7 +208,7 @@
     const ADMIN_DOCUMENTS=SUPABASE_URL+'/functions/v1/admin-payroll-documents';
     const GEMINI_TEST=SUPABASE_URL+'/functions/v1/gemini-str';
     const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
-    const screens={dubi:document.getElementById('dubi'),home:document.getElementById('home'),affiliates:document.getElementById('affiliates'),detail:document.getElementById('affiliate-detail'),denied:document.getElementById('denied'),'card-stats':document.getElementById('card-stats')};
+    const screens={partners:document.getElementById('partners'),dubi:document.getElementById('dubi'),home:document.getElementById('home'),affiliates:document.getElementById('affiliates'),detail:document.getElementById('affiliate-detail'),denied:document.getElementById('denied'),'card-stats':document.getElementById('card-stats')};
     const loading=document.getElementById('loading');
     const search=document.getElementById('affiliate-search');
     const list=document.getElementById('affiliate-list');
@@ -392,6 +422,13 @@
       }catch{status.textContent='No se ha podido copiar. Puedes seleccionar el texto del mensaje y copiarlo manualmente.';}
     });
     let stopDubi=()=>{};
+    document.getElementById('open-partners').onclick=async()=>{
+      try{
+        const {openPartners}=await import('./str-partners.mjs');
+        show('partners');
+        openPartners(supabase);
+      }catch{alert('No se pudo cargar el módulo de establecimientos.')}
+    };
     document.getElementById('open-dubi').onclick=async()=>{
       try{
         const {initReader}=await import('./dubi-reader.mjs');
