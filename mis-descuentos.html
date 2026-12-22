@@ -45,6 +45,21 @@
 <aside id="contact" class="row"><div><b>Pedidos · <span class="venue"></span></b><br><small>Atención telefónica</small></div><a href=""><span class="phone"></span></a></aside>
 <nav id="mode"><button onclick="mode(0)">Ver carta</button><button onclick="mode(1)">Individual</button><button onclick="mode(2)">Pedido conjunto</button></nav>
 <div id="group" hidden><aside>
+<div id="roomlist">
+<h2>Crear grupo</h2>
+<p>Elige un nombre para que los demás encuentren el grupo. Tú pagarás el pedido completo.</p>
+<form id="newroom">
+<label for="roomname"><b>Nombre del grupo</b></label>
+<input id="roomname" required maxlength="60" placeholder="Ej. Grupo Fraccionamiento" style="box-sizing:border-box;width:100%;margin:10px 0;padding:12px;border:1px solid #bbb;border-radius:10px;font-size:16px">
+<button class="primary" style="width:100%">Crear grupo</button>
+</form>
+<p id="roommsg" role="status"></p>
+<h3>Grupos disponibles</h3>
+<div id="rooms" style="display:grid;gap:8px;grid-template-columns:minmax(0,1fr)">Buscando grupos…</div>
+<p><small>Solo visible para las tres cuentas de prueba. Puedes reutilizar el grupo en próximos pedidos.</small></p>
+</div>
+<div id="roomdetail" hidden style="overflow-wrap:anywhere">
+<button id="backrooms">‹ Volver a grupos</button>
 <h2 id="gtitle">Pedido conjunto</h2>
 <button id="gcancel" type="button" hidden style="background:white;color:#ab0010;border:1px solid #bf0717;width:100%">Cancelar pedido conjunto</button>
 <div id="cancel-result" role="status"></div>
@@ -62,7 +77,7 @@
 <button id="grename">Cambiar nombre</button> <button id="gclose" class="primary">Cerrar pedido</button></div>
 <button id="gsummary" hidden>Ver resumen</button> <button id="greset" hidden>Nueva prueba</button>
 <p><small>Solo los tres participantes ven los números de carné, platos e importes. Sin cobros ni envíos al restaurante.</small></p>
-</aside></div>
+</div></aside></div>
 <div class="row"><h2>Menú de mediodía</h2><small id="count"></small></div><div class="chips" id="filters"></div><div id="grid"></div>
 <p><small>Las descripciones son parciales porque las capturas cortan algunos ingredientes. Consulta los ingredientes y alérgenos con el restaurante antes de pedir.</small></p><p id="rules"><small>Simulación de fidelización · Mínimo de 12 € por persona. Un sello por afiliado y pedido. Con 10 sellos, un menú gratis. Condiciones pendientes de confirmar.</small></p></div></main>
 <footer><b id="total"></b><button onclick="review()" id="review">Revisar pedido →</button></footer>
@@ -96,7 +111,8 @@ function change(i,n){
 function draw(){
 const a=people()[who],amount=people().reduce((s,p)=>s+sum(p),0);
 [...el('mode').children].forEach((b,i)=>b.className=i===m?'on':'');
-el('group').hidden=m!==2;el('rules').hidden=!m;
+el('group').hidden=m!==2;
+for(const node of [el('count').parentElement,el('filters'),el('grid'),el('grid').nextElementSibling])node.hidden=m===2&&!selfRow();el('rules').hidden=!m;
 el('filters').innerHTML=['Todos','Sushi','Pokes','Menús A–E'].map((s,i)=>'<button class="'+(filter===i?'on':'')+'" onclick="filter='+i+';draw()">'+s+'</button>').join('');
 let ids=dishes.map((_,i)=>i).filter(i=>!filter||filter===(i<2?1:i<5?2:3));
 el('count').textContent=ids.length+' opciones';
@@ -221,6 +237,7 @@ function renderGroup(){
    if(el('receipt').open)el('receipt').close();
    el('details').textContent='';
  }
+ el('gjoin').textContent=s.owner?'Empezar otro pedido':'Unirme al grupo';
  el('gjoin').hidden=!!joined||s.closed;
  if(!s.roster?.includes(editing))editing=s.mine;
  el('gchoose').hidden=!s.owner||s.closed||!joined;
@@ -236,15 +253,47 @@ function renderGroup(){
  if(dirty&&JSON.stringify(expected)!==JSON.stringify(editRow()?.items||null))conflict=true;
  draw()
 }
-window.syncOrder=async function(action='read',value=null){
+let room=null,roomCache='';
+function resetRooms(){
+ room=null;roomCache='';shared=null;dirty=conflict=false;collective=[empty()];filter=0;clearCode();
+ el('roomdetail').hidden=true;el('roomlist').hidden=false;
+ el('rooms').textContent='Buscando grupos…';el('roommsg').textContent=el('roomname').value=el('cancel-result').textContent='';
+}
+el('backrooms').onclick=()=>{
+ if(busy||(dirty&&!confirm('¿Descartar los cambios sin guardar?')))return;
+ resetRooms();draw();syncOrder();el('mode').scrollIntoView()
+};
+el('newroom').onsubmit=e=>{
+ e.preventDefault();
+ const name=el('roomname').value.trim();
+ if(!name){el('roommsg').textContent='Escribe un nombre para el grupo.';return}
+ syncOrder('create',name)
+};
+function showRooms(rooms){
+ const cache=JSON.stringify(rooms);
+ if(cache===roomCache)return;
+ roomCache=cache;
+ el('rooms').textContent=rooms.length?'':'Todavía no hay grupos. Crea el primero arriba.';
+ for(const r of rooms){
+  const button=document.createElement('button');
+  button.style.cssText='text-align:left;overflow-wrap:anywhere;white-space:normal;padding:14px';
+  button.textContent=r.title+' · '+(r.pending?'Autoriza tu parte':r.closed?'Pedido cerrado':r.owner?'Mi grupo':'Ver grupo')+' ›';
+  button.onclick=()=>{if(!busy)syncOrder('read',null,r.room)};
+  el('rooms').append(button)
+ }
+}
+window.syncOrder=async function(action='read',value=null,targetRoom=room){
  if(document.hidden||box.hidden||m!==2)return;
- if(busy){if(action!=='read')el('gmsg').textContent='Espera un instante y vuelve a pulsar.';return}
+ if(busy){if(action!=='read')el(room?'gmsg':'roommsg').textContent='Espera un instante y vuelve a pulsar.';return}
  busy=true;
  const key=revision;
  try{
-  const {data,error}=action==='cancel'?await supabase.rpc('cancel_dubi_trial',{p_revision:value}):await supabase.rpc('dubi_group',{p_action:action,p_items:action==='save'?collective[0]:null,p_value:value,p_revision:shared?.revision??null});
+  if(!targetRoom&&action==='read')action='list';
+  const {data,error}=await supabase.rpc('dubi_room',{p_room:targetRoom,p_action:action,p_items:action==='save'?collective[0]:null,p_value:action==='cancel'?null:value,p_revision:action==='cancel'?value:shared?.revision??null});
   if(key!==revision)return;
   if(error||!data)throw error||Error();
+  if(action==='list'){showRooms(data.rooms);return}
+  room=data.room;el('roomdetail').hidden=false;el('roomlist').hidden=true;
   if(action==='save'||action==='reset'||lastUser!==data.mine)dirty=false;
   if(action==='reset'||lastUser!==data.mine)editing=data.mine;
   lastUser=data.mine;
@@ -260,6 +309,8 @@ window.syncOrder=async function(action='read',value=null){
   if(action==='save')el('gtitle').scrollIntoView();
   if(action==='accept'||action==='reject')el('gmsg').textContent=action==='accept'?'Has autorizado tu parte.':'Has rechazado tu parte. No recibirás sello.';
  }catch(error){if(key===revision){
+    if(error.code==='23505'){el(room?'gmsg':'roommsg').textContent='Ese nombre ya está cogido. Elige otro o abre el grupo existente.';return}
+    if(!room){el('roommsg').textContent='No se pudo consultar el grupo. Vuelve a intentarlo.';return}
     if(action==='cancel'){
       el('cancel-result').textContent='No se pudo confirmar la cancelación. Revisa el estado actualizado antes de volver a intentarlo.';
       setTimeout(()=>syncOrder(),100);
@@ -290,7 +341,7 @@ function clearCode(){
 el('issue-group').onclick=async()=>{
  clearCode();const id=codeVersion,start=Date.now();
  el('issue-group').disabled=true;
- const {data,error}=await supabase.rpc('dubi_pickup');
+ const {data,error}=await supabase.rpc('dubi_room_pickup',{p_room:room});
  if(id!==codeVersion)return;
  if(error||!data){el('issue-group').disabled=false;el('group-note').textContent='Si el lector ya ha escaneado, confirma allí la entrega. En otro caso, inténtalo de nuevo.';return}
  const qr=qrcode(0,'M');qr.addData('STR-GROUP:'+data);qr.make();el('group-code').innerHTML=qr.createSvgTag(6,24);
@@ -309,7 +360,7 @@ setInterval(checkPending,8000);
 el('gcancel').onclick=async()=>{
  if(!shared?.owner||shared.closed)return;
  const rev=shared.revision;
- if(!confirm('¿Cancelar el pedido conjunto para los tres? Se borrarán los platos y las autorizaciones pendientes. Los sellos se conservarán.'))return;
+ if(!confirm('¿Cancelar el pedido conjunto para los tres? Se borrarán los platos y las autorizaciones pendientes. Se conservarán el grupo y los sellos.'))return;
  el('gcancel').disabled=true;
  try{
    for(let i=0;busy&&i<40;i++)await new Promise(r=>setTimeout(r,100));
@@ -396,6 +447,7 @@ async function refreshStamps(){
 }
 el('update').onclick=refreshStamps;
 function hide(){
+ resetRooms();
  el('share-info').textContent='';
  orderPhone=cardNumber='';
  clearCode();el('consent').hidden=el('pickup').hidden=el('invitation').hidden=true;busy=false;shared=null;el('cancel-result').textContent='';el('grows').replaceChildren();el('responsible').textContent='';el('personal').textContent='';el('gtitle').textContent='Pedido conjunto';el('ginfo').textContent='Sincronizando…';
