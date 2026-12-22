@@ -54,7 +54,7 @@ export function openPartners(client){
     const pilot=!!row?.pilot;
     for(const id of ['partner-state','partner-loyalty','partner-orders'])byId(id).disabled=pilot;
     byId('partner-orders').hidden=pilot;
-    note.textContent=pilot?'Dubi · Prueba privada permanente. Los sellos requieren 12 € y el premio se consigue con 10 sellos. El texto de la oferta no modifica estas reglas. Las modalidades se gestionan en STR Colaboradores.':'Para publicar en Mis descuentos selecciona Activo y Privada. El correo del responsable solo es visible en administración.';
+    note.textContent=pilot?'Dubi · Prueba privada permanente. Los sellos requieren 12 € y el premio se consigue con 10 sellos. El texto de la oferta no modifica estas reglas. Las modalidades se gestionan en STR Colaboradores.':'Para publicar selecciona Activo y elige el área de destino. El correo del responsable solo es visible en administración.';
     form.reset();
     error.textContent=info.textContent='';
     byId('partner-title').textContent=row?'Editar establecimiento':'Nuevo establecimiento';
@@ -112,9 +112,10 @@ export function openPartners(client){
     }
     if(!values.name||!values.category){error.textContent='Indica nombre y categoría.';return}
     if(values.website&&!/^https?:\/\//.test(values.website)){error.textContent='La web debe empezar por https:// o http://';return}
-    if(values.status==='Activo'&&['Privada','Ambas'].includes(values.visibility)){
+    if(values.status==='Activo'&&['Privada','Pública','Ambas'].includes(values.visibility)){
       if(!values.offer){error.textContent='Describe la oferta antes de publicarla.';return}
-      if(!confirm('¿Mostrar la oferta de '+values.name+' en Mis descuentos durante su vigencia? Los afiliados verán la oferta, las condiciones, el logotipo, la dirección, la web y el teléfono.'))return
+      const area={'Privada':'Mis descuentos (solo afiliados)','Pública':'el área pública (visible sin iniciar sesión)','Ambas':'ambas áreas (visible sin iniciar sesión)'}[values.visibility];
+      if(!confirm('¿Mostrar la oferta de '+values.name+' en '+area+' durante su vigencia? Se mostrarán la oferta, las condiciones, el logotipo, la dirección, la web y el teléfono.'))return
     }
     const request=++version;
     submit.disabled=cancel.disabled=true;

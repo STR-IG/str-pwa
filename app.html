@@ -197,7 +197,7 @@
       <h2 class="area-heading">ÁREA PÚBLICA</h2>
       <div class="area-grid">
         <a href="ficha-afiliate-str-ig.html" class="quick-card menu-image-card" aria-label="Afíliate. Únete o habla con nosotros"><img src="afiliate-str-ig.webp" alt="Afíliate. Únete o habla con nosotros" width="1536" height="1024" loading="lazy"></a>
-        <template class="discount-preview"><a href="descuentos.html" class="quick-card menu-image-card"><img src="card-descuentos-str.webp" alt="Descuentos STR · Comercios colaboradores" width="1536" height="1024" loading="lazy"></a></template>
+        <a href="descuentos.html" class="quick-card menu-image-card"><img src="card-descuentos-str.webp" alt="Descuentos STR · Comercios colaboradores" width="1536" height="1024" loading="lazy"></a>
         <a href="encuestas.html" class="quick-card menu-image-card" aria-label="Participa en las encuestas. Tu opinión cuenta"><img src="card-participa-encuestas.webp" alt="Participa en las encuestas. Tu opinión cuenta" loading="lazy"></a>
         <a href="permisos-publicos.html" class="quick-card menu-image-card"><img src="card-permisos-retribuidos-ajustada.webp" alt="Permisos retribuidos"></a>
         <a href="menu-comedor.html" class="quick-card menu-image-card news-notification-card" id="menu-card" data-news-category="menu"><img src="menu-comedor.webp" alt="Menú comedor"><span class="news-notification-badge" data-news-badge aria-label="Novedades sin leer">0</span></a>
@@ -295,7 +295,6 @@ passImage.width=1536;
 passImage.height=1024;
 passImage.loading='lazy';
 passLink.append(passImage);
-const discountPreviews=Array.from(document.querySelectorAll('template.discount-preview'),slot=>[slot,slot.content.firstElementChild.cloneNode(true)]);
 const testReader=document.createElement('a');
 testReader.href='./colaboradores/';
 testReader.textContent='Escanear carné · Restaurante de prueba';
@@ -316,7 +315,6 @@ let passVersion=0;
 async function refreshPass(){
   const version=++passVersion;invite.remove();clearInterval(watchInvite);
   passLink.remove();testReader.remove();
-  for(const [,link] of discountPreviews)link.remove();
   if(document.hidden)return;
   const {data:{session}}=await supabase.auth.getSession();
   if(version!==passVersion)return;
@@ -331,7 +329,6 @@ async function refreshPass(){
   const participant=await supabase.rpc('is_dubi_participant');
   if(!participant.error&&participant.data===true&&version===passVersion&&!document.hidden)
     {
-      for(const [slot,link] of discountPreviews)slot.after(link);
       checkInvite(version);
       watchInvite=setInterval(()=>checkInvite(version),10000);
     }

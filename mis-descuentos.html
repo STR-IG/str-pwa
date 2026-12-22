@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mis descuentos · STR</title>
-<style>
+<link rel="stylesheet" href="str-offers.css"><style>
 *{box-sizing:border-box}body{margin:0;color:#21201f;background:#f7f5f1;font:15px/1.45 system-ui}main{max-width:920px;margin:auto;padding:16px 14px 130px}header,.row,nav,footer,.qty{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:15px}header b{font:bold italic 21px Arial;color:white;background:#cc0012;padding:6px 12px;border-radius:8px}small{color:#655f59}a{color:#aa0012;font-weight:700}article{position:relative;background:#141413;overflow:hidden;color:white;border-radius:22px;padding:24px 20px;isolation:isolate}article img{position:absolute;right:-5%;top:50%;transform:translateY(-50%) rotate(-12deg);width:43%;z-index:-1;mask-image:radial-gradient(ellipse,#000 58%,transparent 72%)}article div{width:69%}em{font:700 11px system-ui;letter-spacing:1.6px;text-transform:uppercase;color:#ff9486}h1{font:normal clamp(34px,6vw,57px)/1.02 Georgia;margin:8px 0 15px}h2{font-size:21px;margin:12px 0}article p{margin:0;font-size:14px}section,aside{background:white;border-radius:16px;border:1px solid #eae5dd;padding:14px}aside{margin:12px 0}button,input,select{font:600 14px system-ui;border:none;border-radius:11px;padding:11px;color:inherit;background:#edeae6}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button.on,footer,.primary{background:#bd0719;color:white}nav button{flex:1}nav{margin:8px 0 12px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chips button{font-size:13px;padding:9px 12px;border-radius:24px}.chips .on{background:#202020}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,302px),1fr));gap:10px}section{display:flex;align-items:center;gap:12px;padding:10px}section img{width:34%;border-radius:11px}section div:first-of-type{flex:1;min-width:0}h3{margin:0;font-size:17px}section small{display:block;font-size:12px;margin:3px 0 8px}section b{font-size:15px;white-space:nowrap}.qty button{padding:0;width:32px;height:34px;font-size:19px}.qty{gap:7px}footer{position:fixed;bottom:12px;width:min(92%,700px);left:50%;transform:translateX(-50%);border-radius:17px;padding:13px 15px;box-shadow:0 6px 24px #0002}footer button{background:white;color:#ae0011}dialog{border:none;border-radius:20px;padding:20px;width:min(94%,480px);max-height:88dvh}dialog::backdrop{background:#16131099}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 system-ui}input,select{max-width:100%;width:100%;margin:5px 0 10px}#contact{flex-wrap:wrap}#contact div{flex:1;min-width:155px}#contact a{white-space:nowrap}button:focus-visible{outline:3px solid orange}#mode button{font-size:13px;padding:10px 6px}[hidden]{display:none!important}
 
 #loyalty{padding:18px;border:1px solid #e6dcd5;background:white;margin:12px 0}
@@ -13,33 +13,6 @@
 #loyalty a{background:#bd0719;color:white;text-decoration:none;padding:11px;border-radius:11px;font-size:14px}
 #loyalty .row{flex-wrap:wrap}
 
-#directory h1{font:800 30px system-ui;letter-spacing:-1px;margin:22px 0 16px}
-#directory details{margin-bottom:14px;background:white;border-radius:20px;overflow:hidden}
-#directory summary{padding:18px;font-weight:750;font-size:19px;cursor:pointer}
-#directory summary small{float:right;font-weight:500;font-size:13px;margin-top:5px}
-#directory .place{display:flex;align-items:center;text-align:left;width:100%;padding:14px;gap:14px;border-top:1px solid #eee;background:white;border-radius:0;font-size:17px}
-.place img{width:26%;max-width:118px;border-radius:14px}
-.place span{flex:1;overflow-wrap:anywhere}
-.place small{display:block;color:#a60011;margin-top:6px;font-size:14px}
-.place b{font-size:26px;color:#b50513}
-#back-list{margin:12px 0}
-#offer-search{width:100%;padding:14px 16px;font:inherit;font-size:16px;border:1px solid #d5cfca;border-radius:14px;background:white}
-#offer-count{margin:12px 0;color:#605950}
-#directory summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#directory summary:before{content:'›';color:#b00016;font-size:23px}
-#directory details[open]>summary:before{transform:rotate(90deg)}
-#directory summary small{margin:0 0 0 auto}
-#directory .deal{margin:0;border-radius:0;border-top:1px solid #eee;overflow-wrap:anywhere}
-#directory .brand{flex-wrap:nowrap;gap:14px;padding:16px;list-style:none}
-#directory .brand:before{order:1;margin-left:auto}
-#directory .brand::-webkit-details-marker{display:none}
-#directory .brand:focus-visible{outline:2px solid #ac0011;outline-offset:-3px}
-.deal img{width:clamp(74px,23vw,110px);height:auto;max-height:76px;object-fit:contain;border-radius:10px}
-.deal .brand span{min-width:0;font:750 18px/1.25 system-ui}
-.deal .terms{padding:0 18px 20px}
-.deal h3{margin:0 0 8px;color:#ac0011;font:800 21px/1.3 system-ui}
-.deal p{white-space:pre-line;margin:8px 0}
-.deal a{display:inline-block;margin:10px 8px 0 0;padding:12px 16px;color:white;background:#ad0011;border-radius:12px;font-weight:700;text-decoration:none}
 #individual-form label{display:block;font-weight:650;margin-top:12px}
 #individual-form select,#address,#notes{display:block;width:100%;min-width:0;background:#f6f5f3;color:#202020;border:1px solid #d2ccc8;font:16px system-ui;padding:10px;border-radius:10px;margin:6px 0}
 #individual-form small{display:block;font-weight:400}
@@ -583,44 +556,9 @@ function switchView(detail){
  document.querySelector('footer').hidden=!detail||!m;
 }
 el('back-list').onclick=()=>{selected=null;switchView(false);window.scrollTo(0,0)};
-function offerCard(item){
- const panel=document.createElement('details'),brand=document.createElement('summary'),card=document.createElement('div');
- panel.className='deal';brand.className='brand';card.className='terms';panel.append(brand,card);
- function text(parent,tag,value){
-  const node=document.createElement(tag);node.textContent=value;parent.append(node);return node
- }
- if(item.logo_webp){const img=new Image();img.src=item.logo_webp;img.alt='';brand.append(img)}
- text(brand,'span',item.name);
- text(card,'h3',item.offer);
- if(item.conditions)text(card,'p',item.conditions);
- if(item.valid_until)text(card,'p','Hasta el '+item.valid_until.split('-').reverse().join('/'));
- if(item.address)text(card,'p',item.address);
- if(item.website&&/^https?:\/\//.test(item.website)){
-  const link=text(card,'a',item.website.includes('/tarifas/')?'Consultar tarifas ↗':'Visitar web ↗');
-  link.href=item.website;link.target='_blank';link.rel='noopener noreferrer'
- }
- if(item.phone)text(card,'a','Llamar · '+item.phone).href='tel:'+item.phone.replace(/[^+0-9]/g,'');
- return panel
-}
-const normalized=value=>value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+import {renderOffers} from './str-offers.mjs';
 function directory(rows,data){
- const search=el('offer-search'),query=normalized(search.value);
- search.oninput=()=>directory(rows,data);
- const groups=new Map();
- for(const row of rows){
-   if(!normalized([row.category,row.name,row.offer,row.conditions,row.address].join(' ')).includes(query))continue;
-   const key=Array.from(groups.keys()).find(k=>normalized(k)===normalized(row.category))||row.category.trim();
-   if(!groups.has(key))groups.set(key,[]);
-   groups.get(key).push(row);
- }
- const root=el('categories');root.replaceChildren();summaryNode=null;
- el('offer-count').textContent=groups.size?groups.size===1?'1 categoría disponible':groups.size+' categorías disponibles':'No hay coincidencias.';
- for(const [category,items] of groups){
-   const group=document.createElement('details'),head=document.createElement('summary'),count=document.createElement('small');
-   head.textContent=category;count.textContent=items.length===1?'1 establecimiento':items.length+' establecimientos';
-   head.append(count);group.append(head);group.open=!!query||groups.size<=3;
-   for(const item of items){
-     if(item.offer){group.append(offerCard(item));continue}
+ renderOffers(rows,item=>{
      const place=document.createElement('button'),title=document.createElement('span'),sub=document.createElement('small');
      place.className='place';title.textContent=item.name;title.append(sub);
      if(data&&item.partner===data.partner){
@@ -631,11 +569,11 @@ function directory(rows,data){
      }else{
        sub.textContent='Ficha en preparación';place.disabled=true;place.append(title);
      }
-     group.append(place);
-   }
-   root.append(group);
- }
- switchView(Boolean(data&&summaryNode&&selected===data.partner));
+     return place
+ },done=>{
+   if(!done)summaryNode=null;
+   else switchView(Boolean(data&&summaryNode&&selected===data.partner))
+ })
 }
 function clearStamps(){
  el('stamps').replaceChildren();
