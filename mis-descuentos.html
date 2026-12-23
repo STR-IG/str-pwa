@@ -326,7 +326,7 @@ function renderGroup(){
    if(x.items)row.append(document.createElement('br'),x.state==='accepted'?'✓ Autorizado':x.state==='rejected'?'Rechazado · Sin sello':s.delivered?'Sin autorización · Sin sello':'Pendiente de autorización');
    el('grows').append(row)
  }
- el('gcancel').hidden=!s.owner||s.closed||!s.members.length;
+ el('gcancel').hidden=!s.owner||s.delivered||!s.members.length;
  if(!s.members.length){
    el('responsible').textContent='No hay ningún pedido en curso.';
    el('ginfo').textContent='';
@@ -345,7 +345,7 @@ function renderGroup(){
  el('gsummary').hidden=!joined;
  el('sendgroup').hidden=!canSendGroup();
  if(el('receipt').open&&!el('individual-form').hidden&&m===2&&(!canSendGroup()||activeDraft!==groupRef()))el('receipt').close();
- el('greset').hidden=!s.owner||!s.closed;
+ el('greset').hidden=!s.owner||!s.delivered;
  el('scanbox').hidden=!s.owner||s.closed;
  if(s.closed)stopScan();
  el('waiting').textContent=s.waiting?'Invitaciones pendientes: '+s.waiting:s.size===1?'Invita al menos a una persona para cerrar el pedido.':'';
@@ -443,7 +443,9 @@ window.syncOrder=async function(action='read',value=null,targetRoom=room){
  const key=revision;
  try{
   if(!targetRoom&&action==='read')action='list';
-  const {data,error}=await supabase.rpc('dubi_room',{p_room:targetRoom,p_action:action,p_items:action==='save'?collective[0]:null,p_value:action==='cancel'?null:value,p_revision:action==='cancel'?value:shared?.revision??null});
+  // El servidor invalida el QR y el escaneo pendiente con reset al reabrir un pedido cerrado.
+  const operation=action==='cancel'&&shared?.closed?'reset':action;
+  const {data,error}=await supabase.rpc('dubi_room',{p_room:targetRoom,p_action:operation,p_items:action==='save'?collective[0]:null,p_value:action==='cancel'?null:value,p_revision:action==='cancel'?value:shared?.revision??null});
   if(key!==revision)return;
   if(error||!data)throw error||Error();
   if(action==='list'){showRooms(data.rooms);return}
@@ -459,7 +461,8 @@ window.syncOrder=async function(action='read',value=null,targetRoom=room){
   shared=data;
   if(cleared||action==='cancel'){
     dirty=conflict=false;editing=data.mine;collective=[empty()];filter=0;
-    el('cancel-result').textContent='El pedido se ha vaciado. Los sellos no han cambiado.';
+    clearCode();
+    el('cancel-result').textContent='Pedido vaciado en STR. Se conservan el grupo y los sellos.';
   }else if(data.members.length)el('cancel-result').textContent='';
   if(changed||action!=='read')renderGroup();
   if(action!=='read'||changed)el('gmsg').textContent=data.closed?'':conflict?'El pedido ha cambiado en otro móvil. Carga la versión actual antes de editar.':action==='save'?'Pedido guardado para '+editing+'.':dirty?'Cambios sin guardar':!selfRow()?'Únete para elegir los platos.':editRow()?.items?'Platos guardados para '+editing+'.':'Elige los platos para '+editing+'.';
@@ -516,13 +519,13 @@ async function checkPending(){
 el('invitation').onclick=()=>{location.hash='grupo';location.reload()};
 setInterval(checkPending,8000);
 el('gcancel').onclick=async()=>{
- if(!shared?.owner||shared.closed)return;
- const rev=shared.revision;
- if(!confirm('¿Cancelar el pedido conjunto para el grupo? Se borrarán los platos y las autorizaciones pendientes. Se conservarán el grupo y los sellos.'))return;
+ if(!shared?.owner||shared.delivered)return;
+ const rev=shared.revision,groupId=room;
+ if(!confirm('¿Cancelar el pedido de «'+shared.title+'» por '+moneyTotal()+'? Se borrarán los platos y las autorizaciones. Se conservarán el grupo y los sellos.\n\nSi ya lo enviaste por WhatsApp, avisa también al restaurante.'))return;
  el('gcancel').disabled=true;
  try{
    for(let i=0;busy&&i<40;i++)await new Promise(r=>setTimeout(r,100));
-   if(busy||shared?.revision!==rev){el('cancel-result').textContent='El estado ha cambiado. Revisa el pedido y vuelve a intentarlo.';return}
+   if(busy||room!==groupId||shared?.revision!==rev||shared.delivered){el('cancel-result').textContent='El estado ha cambiado. Revisa el pedido y vuelve a intentarlo.';return}
    await syncOrder('cancel',rev);
  }finally{el('gcancel').disabled=false}
 };
